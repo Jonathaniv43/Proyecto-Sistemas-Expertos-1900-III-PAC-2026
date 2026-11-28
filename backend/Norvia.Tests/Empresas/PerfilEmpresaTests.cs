@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Norvia.Tests.Infraestructura;
 
 namespace Norvia.Tests.Empresas;
@@ -69,6 +70,38 @@ public sealed class PerfilEmpresaTests(NorviaApiFactory api)
         Assert.Equal("Col. Palmira", json.GetProperty("direccion").GetString());
         Assert.Equal("Comercio al por mayor", json.GetProperty("actividadEconomica").GetString());
         Assert.False(string.IsNullOrWhiteSpace(json.GetProperty("rubroNombre").GetString()));
+    }
+
+    [Fact]
+    public async Task Get_sin_trabajadores_devuelve_la_comision_sin_resultado()
+    {
+        var empresa = await _escenario.CrearEmpresaAsync("PerfilComisionNula");
+
+        var json = await Escenario.Json(await empresa.Cliente.GetAsync("/api/empresas/perfil"));
+
+        var comision = json.GetProperty("comision");
+        Assert.Equal(JsonValueKind.Null, comision.GetProperty("obligatoria").ValueKind);
+        Assert.Equal(JsonValueKind.Null, comision.GetProperty("representantesPorParte").ValueKind);
+        Assert.Equal(JsonValueKind.Null, comision.GetProperty("suplentesPorParte").ValueKind);
+    }
+
+    [Fact]
+    public async Task Patch_y_get_recalculan_la_comision_con_el_numero_guardado()
+    {
+        var empresa = await _escenario.CrearEmpresaAsync("PerfilComision");
+
+        var patch = await empresa.Cliente.PatchAsJsonAsync("/api/empresas/perfil", new { trabajadoresPermanentes = 50 });
+        Assert.Equal(HttpStatusCode.OK, patch.StatusCode);
+        var comision = (await Escenario.Json(patch)).GetProperty("comision");
+        Assert.True(comision.GetProperty("obligatoria").GetBoolean());
+        Assert.Equal(2, comision.GetProperty("representantesPorParte").GetInt32());
+        Assert.Equal(2, comision.GetProperty("suplentesPorParte").GetInt32());
+
+        await empresa.Cliente.PatchAsJsonAsync("/api/empresas/perfil", new { trabajadoresPermanentes = 9 });
+        var sst = await _escenario.ClienteResponsableSstAsync(empresa, $"sst.{Guid.NewGuid():N}@pruebas.hn");
+        var get = (await Escenario.Json(await sst.GetAsync("/api/empresas/perfil"))).GetProperty("comision");
+        Assert.False(get.GetProperty("obligatoria").GetBoolean());
+        Assert.Equal(0, get.GetProperty("representantesPorParte").GetInt32());
     }
 
     [Fact]
