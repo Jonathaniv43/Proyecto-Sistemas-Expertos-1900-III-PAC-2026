@@ -1,8 +1,14 @@
+import type { ReactNode } from 'react'
+
 const formatoPorcentaje = new Intl.NumberFormat('es-HN', { maximumFractionDigits: 1 })
 
 export interface Medidor {
   clave: string
   etiqueta: string
+  /** Marca antes del nombre, solo visual (p. ej. el cuadrado de riesgo del panel). */
+  marca?: ReactNode
+  /** Texto corto en Caption junto al nombre (p. ej. el rango "10–14"). */
+  complemento?: string
   /** Aclaración debajo del nombre, en texto secundario (p. ej. "2 graves"). */
   detalle?: string
   cantidad: number
@@ -36,7 +42,13 @@ export function ListaMedidores({ filas, unidad }: ListaMedidoresProps) {
           >
             <span aria-hidden className="flex items-baseline justify-between gap-4 sm:w-1/3 sm:shrink-0">
               <span className="grid">
-                <span>{f.etiqueta}</span>
+                <span className="flex items-center gap-2">
+                  {f.marca}
+                  <span>
+                    {f.etiqueta}
+                    {f.complemento && <span className="text-xs text-text-secondary"> {f.complemento}</span>}
+                  </span>
+                </span>
                 {f.detalle && <span className="text-xs text-text-secondary">{f.detalle}</span>}
               </span>
               <span className="whitespace-nowrap text-text-secondary tabular-nums sm:hidden">
