@@ -124,6 +124,41 @@ public sealed class Escenario(NorviaApiFactory api)
         r.EnsureSuccessStatusCode();
     }
 
+    /// <summary>
+    /// Crea un MultipartFormDataContent listo para POST /api/eventos (sin archivos adjuntos).
+    /// <paramref name="fechaHoraEvento"/> es una cadena ISO 8601; si se omite se usa ahora − 15 min.
+    /// </summary>
+    public static MultipartFormDataContent FormReportarEvento(
+        string tipo = "accidente",
+        bool esGrave = false,
+        string? fechaHoraEvento = null,
+        string descripcion = "Prueba de evento",
+        string? lugar = null,
+        string? estadoEnfermedad = null)
+    {
+        var form = new MultipartFormDataContent();
+        form.Add(new StringContent(tipo), "tipo");
+        form.Add(new StringContent(esGrave ? "true" : "false"), "esGrave");
+        form.Add(new StringContent(fechaHoraEvento ?? DateTime.UtcNow.AddMinutes(-15).ToString("O")), "fechaHoraEvento");
+        form.Add(new StringContent(descripcion), "descripcion");
+        if (lugar is not null) form.Add(new StringContent(lugar), "lugar");
+        if (estadoEnfermedad is not null) form.Add(new StringContent(estadoEnfermedad), "estadoEnfermedad");
+        return form;
+    }
+
+    /// <summary>Reporta un evento simple (sin archivos) y devuelve su Id.</summary>
+    public static async Task<Guid> CrearEventoAsync(HttpClient cliente,
+        string tipo = "accidente", bool esGrave = false, string? lugar = null,
+        string? descripcion = null, string? estadoEnfermedad = null)
+    {
+        var form = FormReportarEvento(tipo, esGrave,
+            descripcion: descripcion ?? "Prueba de evento",
+            lugar: lugar, estadoEnfermedad: estadoEnfermedad);
+        var r = await cliente.PostAsync("/api/eventos", form);
+        r.EnsureSuccessStatusCode();
+        return (await Json(r)).GetProperty("id").GetGuid();
+    }
+
     public static async Task<JsonElement> Json(HttpResponseMessage r) =>
         JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement.Clone();
 

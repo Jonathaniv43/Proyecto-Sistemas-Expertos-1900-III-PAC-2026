@@ -4,14 +4,16 @@ using Norvia.Application.Common.Resultados;
 using Norvia.Application.Features.Archivos.Common;
 using Norvia.Application.Features.Archivos.Common.DTOs;
 using Norvia.Domain.Entities.Acceso;
+using Norvia.Domain.Enums;
 
 namespace Norvia.Application.Features.Archivos.ListarArchivosTarea;
 
 public sealed class ListarArchivosTareaServicio(
     IListarArchivosTareaRepositorio repo,
+    IArchivoValidatorRepositorio catalogoRepo,
     ITenantActual sesion) : IServicioCasoDeUso
 {
-    public async Task<Resultado<IReadOnlyList<ArchivoResponseDto>>> EjecutarAsync(
+    public async Task<Resultado<ListaArchivosResponseDto>> EjecutarAsync(
         Guid tareaId, CancellationToken ct)
     {
         if (sesion.VinculoEmpresaId is not Guid vinculoId) return Errores.SinVinculo;
@@ -23,7 +25,17 @@ public sealed class ListarArchivosTareaServicio(
         if (rolId == Rol.ColaboradorId && tarea.ResponsableId != vinculoId)
             return Errores.TareaAjena;
 
-        return Resultado<IReadOnlyList<ArchivoResponseDto>>.Exito(
-            await repo.ListarAsync(tareaId, ct));
+        var contexto = new ContextoArchivoTarea(tareaId, tarea.ResponsableId, tarea.Estado == EstadoTarea.Completada);
+        var puedeDesactivar = ReglaDesactivarArchivo.PuedeDesactivar(contexto, rolId, vinculoId);
+        var puedeSubir = ReglaSubirArchivo.PuedeSubirEnTarea(rolId, vinculoId, tarea.ResponsableId, tarea.Estado);
+        var tipos = puedeSubir
+            ? await catalogoRepo.ListarTiposActivosAsync(RecursoArchivo.Tarea, ct)
+            : [];
+
+        var archivos = (await repo.ListarAsync(tareaId, ct))
+            .Select(a => a with { PuedeDesactivar = puedeDesactivar })
+            .ToList();
+
+        return new ListaArchivosResponseDto(puedeSubir, tipos, archivos);
     }
 }

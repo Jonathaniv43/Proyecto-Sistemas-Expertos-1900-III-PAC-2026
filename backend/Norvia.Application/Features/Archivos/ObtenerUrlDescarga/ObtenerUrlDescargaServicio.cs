@@ -33,7 +33,7 @@ public sealed class ObtenerUrlDescargaServicio(
         if (verificacion is not null) return verificacion;
 
         var url = await almacenamiento.GenerarUrlDescargaAsync(
-            archivo.ClaveObjeto, archivo.NombreOriginal, ct);
+            archivo.ClaveObjeto, archivo.NombreOriginal, archivo.TipoContenido, ct);
 
         return new UrlDescargaResponseDto(url, archivo.NombreOriginal, archivo.TipoContenido);
     }

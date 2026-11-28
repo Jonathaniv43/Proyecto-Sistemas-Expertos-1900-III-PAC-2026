@@ -236,26 +236,17 @@ public sealed class AislamientoApiTests(NorviaApiFactory api)
         var encuestadoA = await _escenario.ClienteConRolAsync(a, "encuestado");
         var sstB = await _escenario.ClienteConRolAsync(b, "responsable_sst");
 
-        var creadoA = await Escenario.Json(await encuestadoA.PostAsJsonAsync("/api/eventos", new
-        {
-            tipo = "accidente",
-            esGrave = true,
-            fechaHoraEvento = DateTime.UtcNow.AddMinutes(-10),
-            descripcion = "Evento privado de A"
-        }));
+        var creadoA = await Escenario.Json(await encuestadoA.PostAsync("/api/eventos",
+            Escenario.FormReportarEvento(tipo: "accidente", esGrave: true, descripcion: "Evento privado de A")));
         var eventoAId = creadoA.GetProperty("id").GetGuid();
 
         Assert.Empty((await Escenario.Json(await sstB.GetAsync("/api/eventos"))).EnumerateArray());
         Assert.Equal(HttpStatusCode.NotFound, (await sstB.GetAsync($"/api/eventos/{eventoAId}")).StatusCode);
 
         // Si B intenta enviar empresaId en el cuerpo, se ignora y se guarda en B (RN-06).
-        var creadoB = await Escenario.Json(await sstB.PostAsJsonAsync("/api/eventos", new
-        {
-            tipo = "condicion_insegura",
-            fechaHoraEvento = DateTime.UtcNow.AddMinutes(-5),
-            descripcion = "Intento con empresaId ajeno",
-            empresaId = a.EmpresaId
-        }));
+        // Con multipart, el empresaId nunca se envía: el token siempre manda.
+        var creadoB = await Escenario.Json(await sstB.PostAsync("/api/eventos",
+            Escenario.FormReportarEvento(tipo: "condicion_insegura", descripcion: "Intento con empresaId ajeno")));
         var eventoBId = creadoB.GetProperty("id").GetGuid();
 
         await using var db = api.NuevoContexto(empresaId: null);

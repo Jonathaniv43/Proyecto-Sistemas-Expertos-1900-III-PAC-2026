@@ -43,12 +43,14 @@ import { MisTareasPage } from '@/features/plan/pages/MisTareasPage'
 import { NotificacionesPage } from '@/features/notificaciones/pages/NotificacionesPage'
 import { NuevaTareaPage } from '@/features/plan/pages/NuevaTareaPage'
 import { PlanTrabajoPage } from '@/features/plan/pages/PlanTrabajoPage'
+import { TareaPage } from '@/features/plan/pages/TareaPage'
 import { ImprimirMatrizPage } from '@/features/riesgos/pages/ImprimirMatrizPage'
 import { NuevoRiesgoPage } from '@/features/riesgos/pages/NuevoRiesgoPage'
 import { RiesgoPage } from '@/features/riesgos/pages/RiesgoPage'
 import { RiesgosPage } from '@/features/riesgos/pages/RiesgosPage'
 import { AgregarEncuestadosPage } from '@/features/vinculos/pages/AgregarEncuestadosPage'
 import { AgregarPersonaPage } from '@/features/vinculos/pages/AgregarPersonaPage'
+import { MiFichaPage } from '@/features/vinculos/pages/MiFichaPage'
 import { PersonasPage } from '@/features/vinculos/pages/PersonasPage'
 import { AppLayout } from '@/shared/components/AppLayout'
 import { ErrorInesperado } from '@/shared/components/ErrorInesperado'
@@ -110,11 +112,13 @@ export const router = createBrowserRouter([
               { path: 'personas', element: <PersonasPage /> },
               { path: 'personas/nueva', element: <AgregarPersonaPage /> },
               { path: 'personas/encuestados', element: <AgregarEncuestadosPage /> },
+              { path: 'personas/:id', element: <MiFichaPage /> },
             ],
           },
           {
             element: <RequiereRol roles={ROLES_EMPRESA} />,
             children: [
+              { path: 'cuenta', element: <MiFichaPage /> },
               { path: 'mis-encuestas', element: <MisEncuestasPage /> },
               { path: 'mis-encuestas/:id', element: <ResponderEncuestaPage /> },
               // HU-117: la bandeja propia (RN-79).
@@ -169,6 +173,7 @@ export const router = createBrowserRouter([
               { path: 'eventos/estadisticas', element: <EstadisticasEventosPage /> },
               { path: 'eventos/:id', element: <EventoPage /> },
               { path: 'plan-de-trabajo/nueva', element: <NuevaTareaPage /> },
+              { path: 'plan-de-trabajo/:id', element: <TareaPage /> },
               { path: 'encuestas', element: <EncuestasPage /> },
               { path: 'encuestas/nueva', element: <NuevaEncuestaPage /> },
               { path: 'encuestas/historial', element: <HistorialEncuestasPage /> },

@@ -471,11 +471,20 @@ function FilaTarea({ tarea, puedeAsignar, onAsignar }: { tarea: Tarea } & Pick<S
         {tarea.fechaLimite ? fechaCorta(tarea.fechaLimite) : <span className="text-text-tertiary">—</span>}
       </td>
       <td className="text-right">
-        {!cerrada(tarea) && puedeAsignar && (
-          <Boton variante="secundario" aria-label={`${tarea.responsableId ? 'Reasignar' : 'Asignar'} «${tarea.titulo}»`} onClick={() => onAsignar(tarea)}>
-            {tarea.responsableId ? 'Reasignar' : 'Asignar'}
-          </Boton>
-        )}
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Link
+            to={`/plan-de-trabajo/${tarea.id}`}
+            state={{ titulo: tarea.titulo }}
+            className={clasesBoton('secundario')}
+          >
+            Evidencias
+          </Link>
+          {!cerrada(tarea) && puedeAsignar && (
+            <Boton variante="secundario" aria-label={`${tarea.responsableId ? 'Reasignar' : 'Asignar'} «${tarea.titulo}»`} onClick={() => onAsignar(tarea)}>
+              {tarea.responsableId ? 'Reasignar' : 'Asignar'}
+            </Boton>
+          )}
+        </div>
       </td>
     </tr>
   )

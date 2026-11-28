@@ -175,20 +175,25 @@ export function PersonasPage() {
                           </td>
                           <td className="tabular-nums text-text-secondary max-sm:hidden">{fecha(v.creadoEn)}</td>
                           <td className="text-right">
-                            {soyYo ? (
-                              <span className="text-xs text-text-secondary max-sm:hidden">Lo cambia otra persona administradora</span>
-                            ) : (
-                              <Boton
-                                variante="secundario"
-                                aria-label={`Editar acceso de ${v.nombreCompleto}`}
-                                onClick={() => {
-                                  setMensaje(undefined)
-                                  setEditando(v)
-                                }}
-                              >
-                                Editar acceso
-                              </Boton>
-                            )}
+                            <div className="flex flex-wrap items-center justify-end gap-2">
+                              <Link to={`/personas/${v.id}`} className={clasesBoton('secundario')}>
+                                Ficha
+                              </Link>
+                              {soyYo ? (
+                                <span className="text-xs text-text-secondary max-sm:hidden">El acceso lo cambia otra persona administradora</span>
+                              ) : (
+                                <Boton
+                                  variante="secundario"
+                                  aria-label={`Editar acceso de ${v.nombreCompleto}`}
+                                  onClick={() => {
+                                    setMensaje(undefined)
+                                    setEditando(v)
+                                  }}
+                                >
+                                  Editar acceso
+                                </Boton>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       )

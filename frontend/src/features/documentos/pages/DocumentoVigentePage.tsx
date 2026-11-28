@@ -1,6 +1,7 @@
 import { Download, TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect } from 'react'
 import { useParams } from 'react-router-dom'
+import { ListaArchivos } from '@/shared/archivos'
 import { ContenidoDocumento } from '@/shared/documentos'
 import { NotFoundPage } from '@/shared/components/NotFoundPage'
 import { Boton } from '@/shared/components/ui/Boton'
@@ -77,6 +78,9 @@ export function DocumentoVigentePage() {
               {`${NOMBRE_TIPO[d.tipoDocumento]} · versión ${d.numeroVersion} · vigente desde el ${fecha(d.vigenteDesde)} · aprobada por ${d.aprobadaPorNombre}`}
             </p>
           </header>
+          <div className="no-imprimir">
+            <ListaArchivos titulo="Anexos" ruta={`/documentos/${d.id}/archivos`} />
+          </div>
           <article aria-label={d.titulo} className="rounded-lg border border-border-default bg-bg-surface p-4 sm:p-6">
             <ContenidoDocumento contenido={d.contenido} />
           </article>

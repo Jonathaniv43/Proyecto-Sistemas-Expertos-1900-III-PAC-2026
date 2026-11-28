@@ -53,13 +53,16 @@ public sealed class S3AlmacenamientoArchivos : IAlmacenamientoArchivos, IDisposa
         return new ObjetoSubido(tamañoBytes, hashHex);
     }
 
-    public Task<string> GenerarUrlDescargaAsync(string clave, string nombreDescarga, CancellationToken ct = default)
+    public Task<string> GenerarUrlDescargaAsync(string clave, string nombreDescarga, string tipoContenido, CancellationToken ct = default)
     {
         // GetPreSignedURL es síncrono (solo criptografía, sin red); lo envolvemos en Task.FromResult.
         // Usamos HTTP cuando el endpoint es HTTP (MinIO/LocalStack local); HTTPS para Neon/S3 real.
         var protocolo = _opciones.Endpoint.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
             ? Protocol.HTTP
             : Protocol.HTTPS;
+        var verEnNavegador = tipoContenido.StartsWith("image/", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(tipoContenido, "application/pdf", StringComparison.OrdinalIgnoreCase);
+        var nombre = nombreDescarga.Replace("\"", string.Empty, StringComparison.Ordinal);
         var url = _client.GetPreSignedURL(new GetPreSignedUrlRequest
         {
             BucketName = _opciones.Bucket,
@@ -69,7 +72,11 @@ public sealed class S3AlmacenamientoArchivos : IAlmacenamientoArchivos, IDisposa
             Protocol = protocolo,
             ResponseHeaderOverrides = new ResponseHeaderOverrides
             {
-                ContentDisposition = $"attachment; filename=\"{nombreDescarga}\"",
+                ContentType = tipoContenido,
+                // Sin filename: si va en la disposición, el navegador descarga en vez de mostrar.
+                ContentDisposition = verEnNavegador
+                    ? "inline"
+                    : $"attachment; filename=\"{nombre}\"",
             },
         });
         return Task.FromResult(url);

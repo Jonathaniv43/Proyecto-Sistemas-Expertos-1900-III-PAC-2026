@@ -15,6 +15,10 @@ public sealed class ListarArchivosDocumentoRepositorio(NorviaDbContext db) : ILi
         db.VersionDocumento.AnyAsync(
             v => v.DocumentoId == documentoId && v.Estado == EstadoVersionDocumento.Vigente, ct);
 
+    public Task<bool> DocumentoTieneVersionBorradorAsync(Guid documentoId, CancellationToken ct) =>
+        db.VersionDocumento.AnyAsync(
+            v => v.DocumentoId == documentoId && v.Estado == EstadoVersionDocumento.Borrador, ct);
+
     public Task<short> RolDelVinculoAsync(Guid vinculoId, CancellationToken ct) =>
         db.VinculoEmpresa.AsNoTracking()
             .Where(v => v.Id == vinculoId)
@@ -24,7 +28,7 @@ public sealed class ListarArchivosDocumentoRepositorio(NorviaDbContext db) : ILi
     public async Task<IReadOnlyList<ArchivoResponseDto>> ListarAsync(Guid documentoId, CancellationToken ct) =>
         await db.ArchivoDocumento
             .AsNoTracking()
-            .Where(ad => ad.DocumentoId == documentoId)
+            .Where(ad => ad.DocumentoId == documentoId && ad.Archivo.Activo)
             .Select(ad => new ArchivoResponseDto(
                 ad.Archivo.Id,
                 ad.Archivo.NombreOriginal,

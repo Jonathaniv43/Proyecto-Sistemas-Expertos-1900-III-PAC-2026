@@ -89,7 +89,7 @@ public sealed class VinculosController : ControllerBase
 
     /// <summary>HU-023: archivos del vínculo (fotografías y documentos de identidad).</summary>
     [HttpGet("{id:guid}/archivos")]
-    [ProducesResponseType(typeof(IReadOnlyList<ArchivoResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ListaArchivosResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ListarArchivos(

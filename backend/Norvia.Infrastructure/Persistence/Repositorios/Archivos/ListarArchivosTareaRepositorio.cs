@@ -20,7 +20,7 @@ public sealed class ListarArchivosTareaRepositorio(NorviaDbContext db) : IListar
     public async Task<IReadOnlyList<ArchivoResponseDto>> ListarAsync(Guid tareaId, CancellationToken ct) =>
         await db.ArchivoTarea
             .AsNoTracking()
-            .Where(at => at.TareaId == tareaId)
+            .Where(at => at.TareaId == tareaId && at.Archivo.Activo)
             .Select(at => new ArchivoResponseDto(
                 at.Archivo.Id,
                 at.Archivo.NombreOriginal,

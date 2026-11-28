@@ -102,7 +102,7 @@ public sealed class AlmacenamientoTests(AlmacenamientoFixture fixture)
             new MemoryStream(contenido),
             "application/octet-stream");
 
-        var url = await fixture.Servicio.GenerarUrlDescargaAsync("pruebas/descarga.bin", "descarga.bin");
+        var url = await fixture.Servicio.GenerarUrlDescargaAsync("pruebas/descarga.bin", "descarga.bin", "application/octet-stream");
 
         using var http = new HttpClient();
         var respuesta = await http.GetAsync(url);
@@ -120,10 +120,27 @@ public sealed class AlmacenamientoTests(AlmacenamientoFixture fixture)
             new MemoryStream("cd"u8.ToArray()),
             "text/plain");
 
-        var url = await fixture.Servicio.GenerarUrlDescargaAsync("pruebas/cd.txt", "mi-archivo.txt");
+        var url = await fixture.Servicio.GenerarUrlDescargaAsync("pruebas/cd.txt", "mi-archivo.txt", "text/plain");
 
         // La URL firmada lleva response-content-disposition como query param.
         Assert.Contains("response-content-disposition", url, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("mi-archivo.txt", url, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("attachment", url, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Url_prefirmada_de_imagen_es_inline_sin_filename()
+    {
+        await fixture.Servicio.SubirAsync(
+            "pruebas/foto.jpg",
+            new MemoryStream([0xFF, 0xD8, 0xFF, 0xD9]),
+            "image/jpeg");
+
+        var url = await fixture.Servicio.GenerarUrlDescargaAsync("pruebas/foto.jpg", "bodega.jpg", "image/jpeg");
+
+        Assert.Contains("inline", url, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("attachment", url, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("filename", url, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("image%2Fjpeg", url, StringComparison.OrdinalIgnoreCase);
     }
 }

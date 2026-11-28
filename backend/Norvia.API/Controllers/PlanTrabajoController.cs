@@ -100,7 +100,7 @@ public sealed class PlanTrabajoController : ControllerBase
 
     /// <summary>HU-045: archivos de evidencia de la tarea.</summary>
     [HttpGet("tareas/{id:guid}/archivos")]
-    [ProducesResponseType(typeof(IReadOnlyList<ArchivoResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ListaArchivosResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ListarArchivosTarea(

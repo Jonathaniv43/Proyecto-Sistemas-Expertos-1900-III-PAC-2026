@@ -22,7 +22,7 @@ public sealed class AlmacenamientoFalso : IAlmacenamientoArchivos
         return Task.FromResult(new ObjetoSubido(bytes.LongLength, hash));
     }
 
-    public Task<string> GenerarUrlDescargaAsync(string clave, string nombreDescarga, CancellationToken ct) =>
+    public Task<string> GenerarUrlDescargaAsync(string clave, string nombreDescarga, string tipoContenido, CancellationToken ct) =>
         Task.FromResult($"https://almacenamiento-falso.prueba/{Uri.EscapeDataString(clave)}?nombre={Uri.EscapeDataString(nombreDescarga)}");
 
     public Task<bool> ExisteAsync(string clave, CancellationToken ct) =>

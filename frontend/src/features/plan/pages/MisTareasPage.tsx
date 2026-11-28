@@ -2,6 +2,7 @@ import { ChevronDown, ChevronRight, ListChecks, TriangleAlert } from 'lucide-rea
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { extraerError } from '@/shared/api/errores'
+import { ListaArchivos } from '@/shared/archivos'
 import { Aviso } from '@/shared/components/ui/Aviso'
 import { Boton } from '@/shared/components/ui/Boton'
 import { Insignia } from '@/shared/components/ui/Insignia'
@@ -212,6 +213,7 @@ interface ItemTareaProps {
 }
 
 function ItemTarea({ tarea, resaltada, ocupada, cargando, error, onCambiar }: ItemTareaProps) {
+  const [evidencias, setEvidencias] = useState(0)
   const estado = ESTADOS[tarea.estado]
   const origen =
     tarea.origen === 'riesgo'
@@ -219,7 +221,7 @@ function ItemTarea({ tarea, resaltada, ocupada, cargando, error, onCambiar }: It
       : tarea.origen === 'accidente'
         ? 'Medida de un evento'
         : 'Tarea manual'
-  const faltaEvidencia = tarea.requiereEvidencia
+  const faltaEvidencia = tarea.requiereEvidencia && evidencias === 0
 
   return (
     <li
@@ -251,12 +253,10 @@ function ItemTarea({ tarea, resaltada, ocupada, cargando, error, onCambiar }: It
       {tarea.descripcion && tarea.descripcion !== tarea.titulo && (
         <p className="wrap-break-word whitespace-pre-line">{tarea.descripcion}</p>
       )}
-      {faltaEvidencia && abierta(tarea) && (
-        <Aviso tipo="info">
-          Esta tarea pide una foto o un PDF como evidencia. Todavía no se pueden adjuntar archivos en Norvia, así que no se
-          puede marcar como completada.
-        </Aviso>
+      {tarea.requiereEvidencia && abierta(tarea) && faltaEvidencia && (
+        <Aviso tipo="info">Esta tarea pide una foto o un PDF como evidencia.</Aviso>
       )}
+      <ListaArchivos titulo="Evidencias" ruta={`/plan-trabajo/tareas/${tarea.id}/archivos`} onCantidad={setEvidencias} />
       {error && <Aviso tipo="error">{error}</Aviso>}
 
       {tarea.estado !== 'cancelada' && (

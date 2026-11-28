@@ -10,10 +10,16 @@ public sealed class ListarArchivosEventoRepositorio(NorviaDbContext db) : ILista
     public Task<bool> ExisteAccidenteAsync(Guid accidenteId, CancellationToken ct) =>
         db.Accidente.AnyAsync(a => a.Id == accidenteId, ct);
 
+    public Task<short> RolDelVinculoAsync(Guid vinculoId, CancellationToken ct) =>
+        db.VinculoEmpresa.AsNoTracking()
+            .Where(v => v.Id == vinculoId)
+            .Select(v => v.RolId)
+            .SingleAsync(ct);
+
     public async Task<IReadOnlyList<ArchivoResponseDto>> ListarAsync(Guid accidenteId, CancellationToken ct) =>
         await db.ArchivoAccidente
             .AsNoTracking()
-            .Where(aa => aa.AccidenteId == accidenteId)
+            .Where(aa => aa.AccidenteId == accidenteId && aa.Archivo.Activo)
             .Select(aa => new ArchivoResponseDto(
                 aa.Archivo.Id,
                 aa.Archivo.NombreOriginal,

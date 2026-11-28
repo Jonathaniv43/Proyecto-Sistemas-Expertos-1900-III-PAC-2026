@@ -7,5 +7,6 @@ public sealed record ArchivoResponseDto(
     long TamanoBytes,
     DateTime FechaSubida,
     string CodigoTipoArchivo,
-    bool Activo
+    bool Activo,
+    bool PuedeDesactivar = false
 );

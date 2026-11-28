@@ -69,18 +69,15 @@ public sealed class ArchivosPermisosTests(NorviaApiFactory api)
     // ─── Permisos de ruta: encuestado no puede subir evidencia de evento ─────
 
     [Fact]
-    public async Task Colaborador_no_puede_subir_evidencia_de_evento()
+    public async Task No_existe_endpoint_separado_para_subir_evidencia_a_evento()
     {
+        // Fase 2: las evidencias solo se adjuntan en el POST multipart inicial del evento.
+        // No hay POST /api/eventos/{id}/evidencias; cualquier intento devuelve 405.
         var empresa = await _escenario.CrearEmpresaAsync("Arch-EvtCol");
         var colaborador = await _escenario.ClienteConRolAsync(empresa, "colaborador");
 
-        // Crear evento por API (ruta anónima)
-        var rEvento = await empresa.Cliente.PostAsJsonAsync("/api/eventos", new
-        {
-            tipo = "accidente", esGrave = false,
-            fechaHoraEvento = DateTime.UtcNow.AddHours(-1),
-            descripcion = "Golpe leve."
-        });
+        var rEvento = await empresa.Cliente.PostAsync("/api/eventos",
+            Escenario.FormReportarEvento(tipo: "accidente", descripcion: "Golpe leve."));
         rEvento.EnsureSuccessStatusCode();
         var eventoId = (await Escenario.Json(rEvento)).GetProperty("id").GetGuid();
 
@@ -88,7 +85,7 @@ public sealed class ArchivosPermisosTests(NorviaApiFactory api)
             $"/api/eventos/{eventoId}/evidencias",
             FormArchivoPdf(TipoArchivoCatalogo.CodigoEvidenciaEvento));
 
-        Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode);
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, r.StatusCode);
     }
 
     // ─── Encuestado no puede desactivar archivos (ruta) ──────────────────────
@@ -123,7 +120,7 @@ public sealed class ArchivosPermisosTests(NorviaApiFactory api)
         Assert.Equal(HttpStatusCode.OK, rListar.StatusCode);
 
         var lista = await Escenario.Json(rListar);
-        Assert.True(lista.GetArrayLength() > 0);
+        Assert.True(lista.GetProperty("archivos").GetArrayLength() > 0);
     }
 
     // ─── Colaborador sin tarea asignada no puede subir evidencia ─────────────
