@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, CircleUserRound, KeyRound, LogOut } from 'lucide-react'
+import { ChevronDown, ChevronUp, CircleUserRound, IdCard, KeyRound, LogOut } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { UsuarioSesion } from '@/shared/api'
@@ -53,6 +53,19 @@ export function MenuCuenta({ usuario, onNavegar }: MenuCuentaProps) {
       {abierto && (
         <div ref={caja} id={id} className="menu-cuenta-caja">
           <p className="menu-cuenta-rol">{etiquetaRol(usuario.rol)}</p>
+          {usuario.tipo === 'empresa' && (
+            <Link
+              to="/cuenta"
+              className="item-menu"
+              onClick={() => {
+                setAbierto(false)
+                onNavegar?.()
+              }}
+            >
+              <IdCard aria-hidden size={20} strokeWidth={1.5} />
+              Mi ficha
+            </Link>
+          )}
           <Link
             to="/cuenta/contrasena"
             className="item-menu"

@@ -118,12 +118,10 @@ public sealed class EstadisticasEventosTests(NorviaApiFactory api)
     /// <summary>Reporta un evento a la hora indicada de Honduras (por defecto, temprano para que nunca sea futuro).</summary>
     private static async Task<Guid> Reportar(HttpClient cliente, string tipo, bool grave, DateOnly fecha, string hora = "00:05")
     {
-        var r = await cliente.PostAsJsonAsync("/api/eventos", new
-        {
-            tipo, esGrave = grave, descripcion = "Evento de prueba",
-            estadoEnfermedad = tipo == "enfermedad_profesional" ? "sospechosa" : null,
-            fechaHoraEvento = $"{fecha:yyyy-MM-dd}T{hora}:00-06:00"
-        });
+        var r = await cliente.PostAsync("/api/eventos", Escenario.FormReportarEvento(
+            tipo: tipo, esGrave: grave, descripcion: "Evento de prueba",
+            estadoEnfermedad: tipo == "enfermedad_profesional" ? "sospechosa" : null,
+            fechaHoraEvento: $"{fecha:yyyy-MM-dd}T{hora}:00-06:00"));
         r.EnsureSuccessStatusCode();
         return (await Escenario.Json(r)).GetProperty("id").GetGuid();
     }

@@ -24,13 +24,10 @@ public sealed class EventosTests(NorviaApiFactory api)
         var sst = await _escenario.ClienteConRolAsync(empresa, "responsable_sst");
         var fecha = DateTime.UtcNow.AddMinutes(-15);
 
-        var rCondicion = await encuestado.PostAsJsonAsync("/api/eventos", new
-        {
-            tipo = "condicion_insegura",
-            esGrave = true,
-            fechaHoraEvento = fecha,
-            descripcion = "Cableado expuesto cerca de zona húmeda."
-        });
+        var rCondicion = await encuestado.PostAsync("/api/eventos", Escenario.FormReportarEvento(
+            tipo: "condicion_insegura", esGrave: true,
+            fechaHoraEvento: fecha.ToString("O"),
+            descripcion: "Cableado expuesto cerca de zona húmeda."));
         Assert.Equal(HttpStatusCode.Created, rCondicion.StatusCode);
         var jsonCondicion = await Escenario.Json(rCondicion);
         Assert.Equal("condicion_insegura", jsonCondicion.GetProperty("tipo").GetString());
@@ -38,34 +35,21 @@ public sealed class EventosTests(NorviaApiFactory api)
         Assert.True(jsonCondicion.GetProperty("esGrave").GetBoolean());
         Assert.NotEqual(default, jsonCondicion.GetProperty("registradoEn").GetDateTime());
 
-        var rEnfermedad = await colaborador.PostAsJsonAsync("/api/eventos", new
-        {
-            tipo = "enfermedad_profesional",
-            estadoEnfermedad = "sospechosa",
-            esGrave = false,
-            fechaHoraEvento = fecha,
-            lugar = "Área de empaque",
-            descripcion = "Molestia respiratoria recurrente en turno nocturno."
-        });
+        var rEnfermedad = await colaborador.PostAsync("/api/eventos", Escenario.FormReportarEvento(
+            tipo: "enfermedad_profesional", estadoEnfermedad: "sospechosa", esGrave: false,
+            fechaHoraEvento: fecha.ToString("O"), lugar: "Área de empaque",
+            descripcion: "Molestia respiratoria recurrente en turno nocturno."));
         Assert.Equal(HttpStatusCode.Created, rEnfermedad.StatusCode);
         Assert.Equal("sospechosa", (await Escenario.Json(rEnfermedad)).GetProperty("estadoEnfermedad").GetString());
 
-        var rAccidente = await sst.PostAsJsonAsync("/api/eventos", new
-        {
-            tipo = "accidente",
-            esGrave = true,
-            fechaHoraEvento = fecha,
-            lugar = "Bodega 1",
-            descripcion = "Caída desde escalera portátil."
-        });
+        var rAccidente = await sst.PostAsync("/api/eventos", Escenario.FormReportarEvento(
+            tipo: "accidente", esGrave: true, fechaHoraEvento: fecha.ToString("O"),
+            lugar: "Bodega 1", descripcion: "Caída desde escalera portátil."));
         Assert.Equal(HttpStatusCode.Created, rAccidente.StatusCode);
 
-        var rIncidente = await empresa.Cliente.PostAsJsonAsync("/api/eventos", new
-        {
-            tipo = "incidente",
-            fechaHoraEvento = fecha,
-            descripcion = "Objeto cayó sin lesionar a nadie."
-        });
+        var rIncidente = await empresa.Cliente.PostAsync("/api/eventos", Escenario.FormReportarEvento(
+            tipo: "incidente", fechaHoraEvento: fecha.ToString("O"),
+            descripcion: "Objeto cayó sin lesionar a nadie."));
         Assert.Equal(HttpStatusCode.Created, rIncidente.StatusCode);
 
         await using var db = api.NuevoContexto(empresa.EmpresaId);
@@ -90,50 +74,32 @@ public sealed class EventosTests(NorviaApiFactory api)
         var ahora = DateTime.UtcNow;
 
         // Enfermedad profesional sin estadoEnfermedad (RN-26)
-        var rSinEstadoEnf = await colaborador.PostAsJsonAsync("/api/eventos", new
-        {
-            tipo = "enfermedad_profesional",
-            fechaHoraEvento = ahora,
-            descripcion = "Hipoacusia reportada."
-        });
+        var rSinEstadoEnf = await colaborador.PostAsync("/api/eventos", Escenario.FormReportarEvento(
+            tipo: "enfermedad_profesional", fechaHoraEvento: ahora.ToString("O"),
+            descripcion: "Hipoacusia reportada."));
         Assert.Equal(HttpStatusCode.BadRequest, rSinEstadoEnf.StatusCode);
 
         // Otro tipo enviando estadoEnfermedad (RN-26)
-        var rConEstadoEnf = await colaborador.PostAsJsonAsync("/api/eventos", new
-        {
-            tipo = "condicion_insegura",
-            estadoEnfermedad = "diagnosticada",
-            fechaHoraEvento = ahora,
-            descripcion = "Piso resbaloso."
-        });
+        var rConEstadoEnf = await colaborador.PostAsync("/api/eventos", Escenario.FormReportarEvento(
+            tipo: "condicion_insegura", estadoEnfermedad: "diagnosticada",
+            fechaHoraEvento: ahora.ToString("O"), descripcion: "Piso resbaloso."));
         Assert.Equal(HttpStatusCode.BadRequest, rConEstadoEnf.StatusCode);
 
         // Descripción vacía o solo espacios
-        var rSinDesc = await colaborador.PostAsJsonAsync("/api/eventos", new
-        {
-            tipo = "incidente",
-            fechaHoraEvento = ahora,
-            descripcion = "   "
-        });
+        var rSinDesc = await colaborador.PostAsync("/api/eventos", Escenario.FormReportarEvento(
+            tipo: "incidente", fechaHoraEvento: ahora.ToString("O"), descripcion: "   "));
         Assert.Equal(HttpStatusCode.BadRequest, rSinDesc.StatusCode);
 
         // Lugar mayor a 200 caracteres
-        var rLugarLargo = await colaborador.PostAsJsonAsync("/api/eventos", new
-        {
-            tipo = "incidente",
-            fechaHoraEvento = ahora,
-            lugar = new string('A', 201),
-            descripcion = "Incidente en pasillo."
-        });
+        var rLugarLargo = await colaborador.PostAsync("/api/eventos", Escenario.FormReportarEvento(
+            tipo: "incidente", fechaHoraEvento: ahora.ToString("O"),
+            lugar: new string('A', 201), descripcion: "Incidente en pasillo."));
         Assert.Equal(HttpStatusCode.BadRequest, rLugarLargo.StatusCode);
 
         // Fecha y hora futura
-        var rFutura = await colaborador.PostAsJsonAsync("/api/eventos", new
-        {
-            tipo = "accidente",
-            fechaHoraEvento = ahora.AddMinutes(30),
-            descripcion = "Fecha futura."
-        });
+        var rFutura = await colaborador.PostAsync("/api/eventos", Escenario.FormReportarEvento(
+            tipo: "accidente", fechaHoraEvento: ahora.AddMinutes(30).ToString("O"),
+            descripcion: "Fecha futura."));
         Assert.Equal(HttpStatusCode.BadRequest, rFutura.StatusCode);
         Assert.Equal("eventos.fecha_futura", (await Escenario.Json(rFutura)).GetProperty("codigo").GetString());
     }
@@ -146,12 +112,9 @@ public sealed class EventosTests(NorviaApiFactory api)
         var colaborador = await _escenario.ClienteConRolAsync(empresa, "colaborador");
         var sst = await _escenario.ClienteConRolAsync(empresa, "responsable_sst");
 
-        var crear = await encuestado.PostAsJsonAsync("/api/eventos", new
-        {
-            tipo = "condicion_insegura",
-            fechaHoraEvento = DateTime.UtcNow.AddMinutes(-5),
-            descripcion = "Barandal flojo en segundo piso."
-        });
+        var crear = await encuestado.PostAsync("/api/eventos", Escenario.FormReportarEvento(
+            tipo: "condicion_insegura",
+            descripcion: "Barandal flojo en segundo piso."));
         Assert.Equal(HttpStatusCode.Created, crear.StatusCode);
         var eventoId = (await Escenario.Json(crear)).GetProperty("id").GetGuid();
 
@@ -176,23 +139,15 @@ public sealed class EventosTests(NorviaApiFactory api)
         var encuestado = await _escenario.ClienteConRolAsync(empresa, "encuestado");
         var descripcionLarga = new string('X', 260);
 
-        await encuestado.PostAsJsonAsync("/api/eventos", new
-        {
-            tipo = "enfermedad_profesional",
-            estadoEnfermedad = "diagnosticada",
-            esGrave = false,
-            fechaHoraEvento = DateTime.UtcNow.AddHours(-2),
-            descripcion = "Caso 1"
-        });
+        await encuestado.PostAsync("/api/eventos", Escenario.FormReportarEvento(
+            tipo: "enfermedad_profesional", estadoEnfermedad: "diagnosticada", esGrave: false,
+            fechaHoraEvento: DateTime.UtcNow.AddHours(-2).ToString("O"),
+            descripcion: "Caso 1"));
 
-        var rCond = await encuestado.PostAsJsonAsync("/api/eventos", new
-        {
-            tipo = "condicion_insegura",
-            esGrave = true,
-            fechaHoraEvento = DateTime.UtcNow.AddHours(-1),
-            lugar = "  Bodega Norte  ",
-            descripcion = descripcionLarga
-        });
+        var rCond = await encuestado.PostAsync("/api/eventos", Escenario.FormReportarEvento(
+            tipo: "condicion_insegura", esGrave: true,
+            fechaHoraEvento: DateTime.UtcNow.AddHours(-1).ToString("O"),
+            lugar: "  Bodega Norte  ", descripcion: descripcionLarga));
         var idCond = (await Escenario.Json(rCond)).GetProperty("id").GetGuid();
 
         var todos = (await Escenario.Json(await sst.GetAsync("/api/eventos"))).EnumerateArray().ToList();

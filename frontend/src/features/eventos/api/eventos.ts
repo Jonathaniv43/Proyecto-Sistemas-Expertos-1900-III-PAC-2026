@@ -1,4 +1,5 @@
 import { api } from '@/shared/api'
+import { TIEMPO_SUBIDA_MS } from '@/shared/archivos'
 import type {
   CrearMedidaRequest,
   EstadisticasEventos,
@@ -13,8 +14,32 @@ import type {
   RiesgoDelEvento,
 } from '../types/eventos'
 
-/** Reporta un evento de forma anónima (HU-047). 400 `eventos.fecha_futura` si la fecha y hora todavía no llegan. */
-export const reportarEvento = (datos: ReportarEventoRequest) => api.post<Evento>('/eventos', datos).then((r) => r.data)
+/** Reporta un evento de forma anónima (HU-047) con evidencias en el mismo multipart. */
+export function reportarEvento(
+  datos: ReportarEventoRequest,
+  archivos: { archivo: File; codigoTipo: string }[],
+  onProgreso?: (porcentaje: number) => void,
+) {
+  const form = new FormData()
+  form.append('tipo', datos.tipo)
+  if (datos.estadoEnfermedad) form.append('estadoEnfermedad', datos.estadoEnfermedad)
+  form.append('esGrave', String(datos.esGrave))
+  form.append('fechaHoraEvento', datos.fechaHoraEvento)
+  if (datos.lugar) form.append('lugar', datos.lugar)
+  form.append('descripcion', datos.descripcion)
+  for (const item of archivos) {
+    form.append('archivos', item.archivo)
+    form.append('codigosTipoArchivo', item.codigoTipo)
+  }
+  return api
+    .post<Evento>('/eventos', form, {
+      timeout: TIEMPO_SUBIDA_MS,
+      onUploadProgress: (e) => {
+        if (onProgreso && e.total) onProgreso(Math.round((e.loaded / e.total) * 100))
+      },
+    })
+    .then((r) => r.data)
+}
 
 /** Eventos de la empresa, el último recibido primero, con filtros (admin y Responsable SST). */
 export const listarEventos = (signal: AbortSignal, filtros: FiltrosEventos = {}) =>

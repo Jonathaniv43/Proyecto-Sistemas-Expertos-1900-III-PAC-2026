@@ -1,6 +1,7 @@
 import { TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
+import { ListaArchivos } from '@/shared/archivos'
 import { NotFoundPage } from '@/shared/components/NotFoundPage'
 import { Aviso } from '@/shared/components/ui/Aviso'
 import { Boton } from '@/shared/components/ui/Boton'
@@ -28,6 +29,7 @@ export function EventoPage() {
   const peticion = usePeticion(obtenerEvento)
   const cargandoVisible = useCargaVisible(peticion.cargando)
   const puedeGestionar = useTieneRol([ROLES.responsableSst])
+  const puedeVerEvidencias = useTieneRol([ROLES.adminEmpresa, ROLES.responsableSst])
   // Lo que devuelven investigar, cerrar y descartar reemplaza lo cargado.
   const [actualizado, setActualizado] = useState<EventoDetalle>()
   const [mensaje, setMensaje] = useState<string>()
@@ -95,6 +97,7 @@ export function EventoPage() {
           {e.estado === 'cerrado' && e.cerradoEn && (
             <Aviso tipo="info" titulo="Evento cerrado">{`Se cerró el ${fechaHora(e.cerradoEn)}, con su investigación y sus medidas correctivas.`}</Aviso>
           )}
+          {puedeVerEvidencias && <ListaArchivos titulo="Evidencias" ruta={`/eventos/${e.id}/evidencias`} />}
           <SeccionInvestigacion evento={e} puedeGestionar={puedeGestionar} onCambio={alCambiar} />
           <SeccionMedidas evento={e} puedeGestionar={puedeGestionar} onCambio={alCambiar} />
           <SeccionRiesgos evento={e} puedeGestionar={puedeGestionar} />

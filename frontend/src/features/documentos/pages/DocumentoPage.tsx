@@ -1,6 +1,7 @@
 import { CircleCheck, FilePlus2, PencilLine, TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { ListaArchivos } from '@/shared/archivos'
 import { ContenidoDocumento } from '@/shared/documentos'
 import { NotFoundPage } from '@/shared/components/NotFoundPage'
 import { Aviso } from '@/shared/components/ui/Aviso'
@@ -207,6 +208,7 @@ export function DocumentoPage() {
             <ContenidoDocumento contenido={v.contenido} />
           </article>
 
+          <ListaArchivos titulo="Anexos" ruta={`/documentos/${d.id}/archivos`} />
           <HistorialVersiones documentoId={d.id} versionActualId={v.id} claveRecarga={`${v.id}-${v.estado}`} />
 
           <DialogoConfirmacion
