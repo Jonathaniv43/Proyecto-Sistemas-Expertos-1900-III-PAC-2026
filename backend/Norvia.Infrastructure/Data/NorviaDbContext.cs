@@ -10,6 +10,7 @@ using Norvia.Domain.Entities.Documentos;
 using Norvia.Domain.Entities.Empresas;
 using Norvia.Domain.Entities.Encuestas;
 using Norvia.Domain.Entities.Notificaciones;
+using Norvia.Domain.Entities.Archivos;
 using Norvia.Domain.Entities.Plan;
 using Norvia.Domain.Entities.Riesgos;
 
@@ -61,6 +62,7 @@ public class NorviaDbContext(DbContextOptions<NorviaDbContext> options, ITenantA
     public DbSet<PlantillaCorreo> PlantillaCorreo => Set<PlantillaCorreo>();
     public DbSet<TipoDocumentoIdentidadCatalogo> TipoDocumentoIdentidad => Set<TipoDocumentoIdentidadCatalogo>();
     public DbSet<TipoRespuestaPreguntaCatalogo> TipoRespuestaPregunta => Set<TipoRespuestaPreguntaCatalogo>();
+    public DbSet<TipoArchivoCatalogo> TipoArchivo => Set<TipoArchivoCatalogo>();
 
     // Encuestas
     public DbSet<Encuesta> Encuesta => Set<Encuesta>();
@@ -92,6 +94,13 @@ public class NorviaDbContext(DbContextOptions<NorviaDbContext> options, ITenantA
 
     // Notificaciones (M11)
     public DbSet<Notificacion> Notificacion => Set<Notificacion>();
+
+    // Archivos (D14)
+    public DbSet<Archivo> Archivo => Set<Archivo>();
+    public DbSet<ArchivoTarea> ArchivoTarea => Set<ArchivoTarea>();
+    public DbSet<ArchivoAccidente> ArchivoAccidente => Set<ArchivoAccidente>();
+    public DbSet<ArchivoDocumento> ArchivoDocumento => Set<ArchivoDocumento>();
+    public DbSet<ArchivoVinculo> ArchivoVinculo => Set<ArchivoVinculo>();
 
     // Auditoría (HU-099)
     public DbSet<RegistroAuditoria> RegistroAuditoria => Set<RegistroAuditoria>();

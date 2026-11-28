@@ -32,6 +32,9 @@ public static class Errores
     public static readonly Error SinVinculo = new("eventos.sin_vinculo",
         "Las medidas correctivas son de una empresa: inicie sesión con su vínculo.", TipoError.Prohibido);
 
+    public static readonly Error SinEmpresa = new("eventos.sin_empresa",
+        "Se requiere sesión de empresa para reportar un evento.", TipoError.NoAutorizado);
+
     public static readonly Error ResponsableInvalido = new("eventos.responsable_invalido",
         "El responsable tiene que ser una persona activa de la empresa (no un encuestado).", TipoError.Validacion);
 

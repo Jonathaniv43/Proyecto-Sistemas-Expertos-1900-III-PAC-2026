@@ -1,5 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using Norvia.API.Extensiones;
+using Norvia.Application.Features.Archivos.Common;
+using Norvia.Application.Features.Archivos.Common.DTOs;
+using Norvia.Application.Features.Archivos.ListarArchivosEvento;
 using Norvia.Application.Features.Eventos.ListarEventos;
 using Norvia.Application.Features.Eventos.ListarEventos.DTOs;
 using Norvia.Application.Features.Eventos.ObtenerEvento;
@@ -21,24 +24,44 @@ using Norvia.Application.Features.Eventos.RegistrarInvestigacion.DTOs;
 
 namespace Norvia.API.Controllers;
 
-/// <summary>
-/// Módulo Eventos / Accidentes (M6).
-/// <para>
-/// Pendiente de futuras HUs en este controlador:
-/// - HU-100: <c>POST /api/eventos/{id}/evidencias</c> (adjuntos en almacenamiento externo).
-/// </para>
-/// </summary>
+/// <summary>Módulo Eventos / Accidentes (M6).</summary>
 [ApiController]
 [Route("api/eventos")]
 public sealed class EventosController : ControllerBase
 {
-    /// <summary>HU-047: reporta de forma anónima un accidente, incidente, enfermedad profesional o condición insegura (RN-26, RN-27, D11).</summary>
+    /// <summary>
+    /// HU-047 / Fase 2: reporta un evento con evidencias opcionales (multipart/form-data).
+    /// Los archivos aceptan 0..N ficheros; tipo de cada uno indicado con codigoTipoArchivo[i].
+    /// Si algún archivo es inválido, no se crea nada. SubidoPorId = null (anonimato, D11, RN-26).
+    /// </summary>
     [HttpPost]
+    [Consumes("multipart/form-data")]
     [ProducesResponseType(typeof(ReportarEventoResponseDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Reportar(
-        ReportarEventoRequestDto request, [FromServices] ReportarEventoServicio servicio, CancellationToken cancellationToken) =>
-        (await servicio.EjecutarAsync(request, cancellationToken)).AHttpCreado(this);
+        [FromForm] ReportarEventoRequestDto request,
+        [FromForm] IFormFileCollection? archivos,
+        [FromForm] string[]? codigosTipoArchivo,
+        [FromServices] ReportarEventoServicio servicio,
+        CancellationToken cancellationToken)
+    {
+        // Construye los comandos de archivo desde el multipart.
+        var comandos = new List<SubirArchivoComando>();
+        if (archivos is not null && archivos.Count > 0)
+        {
+            var codigos = codigosTipoArchivo ?? [];
+            for (int i = 0; i < archivos.Count; i++)
+            {
+                var archivo = archivos[i];
+                var codigo = i < codigos.Length ? codigos[i] : string.Empty;
+                var stream = new MemoryStream();
+                await archivo.CopyToAsync(stream, cancellationToken);
+                stream.Seek(0, SeekOrigin.Begin);
+                comandos.Add(new SubirArchivoComando(stream, archivo.FileName, archivo.ContentType, archivo.Length, codigo));
+            }
+        }
+        return (await servicio.EjecutarAsync(request, comandos, cancellationToken)).AHttpCreado(this);
+    }
 
     /// <summary>HU-047: listado resumido de eventos de la empresa, con filtros opcionales en snake_case (?estado=&amp;tipo=&amp;esGrave=).</summary>
     [HttpGet]
@@ -110,6 +133,15 @@ public sealed class EventosController : ControllerBase
     public async Task<IActionResult> CrearMedida(
         Guid id, CrearMedidaCorrectivaRequestDto request, [FromServices] CrearMedidaCorrectivaServicio servicio, CancellationToken cancellationToken) =>
         (await servicio.EjecutarAsync(id, request, cancellationToken)).AHttpCreado(this);
+
+    /// <summary>HU-100 / Fase 2: evidencias adjuntas al evento. Solo admin y responsable_sst. PuedeSubir siempre es false.</summary>
+    [HttpGet("{id:guid}/evidencias")]
+    [ProducesResponseType(typeof(ListaArchivosResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ListarEvidencias(
+        Guid id, [FromServices] ListarArchivosEventoServicio servicio, CancellationToken cancellationToken) =>
+        (await servicio.EjecutarAsync(id, cancellationToken)).AHttp(this);
 
     /// <summary>HU-051: los riesgos que el evento reveló y los que se reevaluaron a raíz de él, con el nivel de antes y después.</summary>
     [HttpGet("{id:guid}/riesgos")]

@@ -15,6 +15,8 @@ using Norvia.Application.Common.Notificaciones;
 using Norvia.Infrastructure.Notificaciones;
 using Norvia.Infrastructure.Seguridad;
 using Norvia.Infrastructure.Tiempo;
+using Norvia.Application.Common.Almacenamiento;
+using Norvia.Infrastructure.Almacenamiento;
 
 namespace Norvia.Infrastructure;
 
@@ -100,11 +102,21 @@ public static class DependencyInjection
                 services.AddScoped(contrato, implementacion);
         }
 
+        services.AddOptions<AlmacenamientoOpciones>()
+            .Bind(configuration.GetSection(AlmacenamientoOpciones.Seccion))
+            .Validate(o => !string.IsNullOrWhiteSpace(o.Endpoint), "Falta Almacenamiento__Endpoint.")
+            .Validate(o => !string.IsNullOrWhiteSpace(o.AccessKeyId), "Falta Almacenamiento__AccessKeyId.")
+            .Validate(o => !string.IsNullOrWhiteSpace(o.Bucket), "Falta Almacenamiento__Bucket.")
+            .Validate(o => o.MinutosUrlDescarga > 0, "Almacenamiento__MinutosUrlDescarga debe ser > 0.")
+            .ValidateOnStart();
+        services.AddSingleton<IAlmacenamientoArchivos, S3AlmacenamientoArchivos>();
+
         services.AddScoped<StaffSeeder>();
         services.AddScoped<PermisosSeeder>();
         services.AddScoped<PlantillasCorreoSeeder>();
         services.AddScoped<TiposDocumentoIdentidadSeeder>();
         services.AddScoped<TiposRespuestaPreguntaSeeder>();
+        services.AddScoped<TiposArchivoSeeder>();
         services.AddScoped<CatalogoSstSeeder>();
 
         return services;

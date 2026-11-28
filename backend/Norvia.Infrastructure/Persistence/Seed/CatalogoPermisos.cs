@@ -174,6 +174,29 @@ public static class CatalogoPermisos
         Empresa("evento.medida.crear", "Agregar una medida correctiva a un evento", "POST", "api/eventos/{id}/medidas-correctivas",
             "responsable_sst"),
 
+        // HU-045/HU-100/HU-023: archivos (D14) — la autorización fina la aplica el servicio.
+        Empresa("archivo.tarea.subir", "Subir evidencia a una tarea", "POST", "api/plan-trabajo/tareas/{id}/archivos",
+            "admin_empresa", "responsable_sst", "colaborador"),
+        Empresa("archivo.tarea.listar", "Ver evidencias de una tarea", "GET", "api/plan-trabajo/tareas/{id}/archivos",
+            "admin_empresa", "responsable_sst", "colaborador"),
+        Empresa("archivo.evento.listar", "Ver evidencias de un evento", "GET", "api/eventos/{id}/evidencias",
+            "admin_empresa", "responsable_sst"),
+        Empresa("archivo.documento.subir", "Subir anexo a un documento", "POST", "api/documentos/{id}/archivos",
+            "admin_empresa", "responsable_sst"),
+        Empresa("archivo.documento.listar", "Ver los anexos de un documento", "GET", "api/documentos/{id}/archivos",
+            "admin_empresa", "responsable_sst", "colaborador", "encuestado"),
+        Empresa("archivo.vinculo.subir", "Subir archivo de un vínculo", "POST", "api/vinculos/{id}/archivos",
+            "admin_empresa", "responsable_sst", "colaborador", "encuestado"),
+        Empresa("archivo.vinculo.listar", "Ver archivos de un vínculo", "GET", "api/vinculos/{id}/archivos",
+            "admin_empresa", "responsable_sst", "colaborador", "encuestado"),
+        Empresa("archivo.descargar", "Obtener URL de descarga de un archivo", "GET", "api/archivos/{id}/descarga",
+            "admin_empresa", "responsable_sst", "colaborador", "encuestado"),
+        Empresa("archivo.desactivar", "Desactivar un archivo", "PATCH", "api/archivos/{id}/estado",
+            "admin_empresa", "responsable_sst", "colaborador"),
+        // Fase 2: catálogo de tipos de archivo (lo usan formularios de subida y el reporte de evento).
+        Empresa("tipos-archivo.listar", "Consultar tipos de archivo activos por recurso", "GET", "api/tipos-archivo",
+            "admin_empresa", "responsable_sst", "colaborador", "encuestado"),
+
         // HU-023: catálogos globales (alcance plataforma). Soporte solo consulta; el administrador los mantiene.
         Plataforma("catalogo.rubro.listar", "Listar rubros", "GET", "api/rubros", "admin_plataforma", "soporte_plataforma"),
         Plataforma("catalogo.rubro.crear", "Crear rubro", "POST", "api/rubros", "admin_plataforma"),

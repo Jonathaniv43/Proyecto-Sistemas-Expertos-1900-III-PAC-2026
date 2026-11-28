@@ -2,6 +2,7 @@ import { CircleCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useController, useWatch } from 'react-hook-form'
 import { Link, useLocation } from 'react-router-dom'
+import { AdjuntosLocales, BarraProgreso, listarTiposArchivo, type ArchivoPendiente } from '@/shared/archivos'
 import { AreaTexto } from '@/shared/components/ui/AreaTexto'
 import { Aviso } from '@/shared/components/ui/Aviso'
 import { Boton } from '@/shared/components/ui/Boton'
@@ -14,6 +15,7 @@ import { leerEstadoVolver } from '@/shared/components/ui/estadoVolver'
 import { GrupoCasillas } from '@/shared/components/ui/GrupoCasillas'
 import { GrupoRadio } from '@/shared/components/ui/GrupoRadio'
 import { useConfirmarSalida, useFormulario } from '@/shared/forms'
+import { usePeticion } from '@/shared/hooks/usePeticion'
 import { hoyHonduras } from '@/shared/validacion'
 import { reportarEvento } from '../api/eventos'
 import { ESTADOS_ENFERMEDAD, fechaHora, NOMBRE_TIPO, TIPOS_EVENTO } from '../etiquetas'
@@ -22,8 +24,8 @@ import type { Evento } from '../types/eventos'
 
 /**
  * HU-047: cualquier persona con acceso a la empresa (también los encuestados) reporta un accidente, un incidente, una
- * enfermedad profesional o una condición insegura. Es anónimo (RN-27, D11): Norvia guarda lo que se escribe y cuándo
- * llegó, pero no quién lo envió. Adjuntar fotos o PDF llega con el almacenamiento de archivos (HU-100).
+ * enfermedad profesional o una condición insegura. Es anónimo (RN-27, D11). Hay que adjuntar al menos una evidencia
+ * (foto o PDF), en el mismo envío.
  *
  * "Cancelar" y la salida del reporte enviado vuelven a donde se vino: Eventos pasa su origen (`estadoVolver`);
  * desde el menú o el inicio, al inicio. Si se sale con datos escritos, se pide confirmar.
@@ -75,6 +77,15 @@ export function ReportarEventoPage() {
 }
 
 function Formulario({ salirA, onEnviado }: { salirA: string; onEnviado: (e: Evento) => void }) {
+  const tipos = usePeticion(listarTiposArchivo)
+  const { ejecutar: cargarTipos } = tipos
+  useEffect(() => {
+    void cargarTipos('accidente')
+  }, [cargarTipos])
+  const [pendientes, setPendientes] = useState<ArchivoPendiente[]>([])
+  const [errorEvidencia, setErrorEvidencia] = useState<string>()
+  const [progreso, setProgreso] = useState<number>()
+
   const {
     register,
     control,
@@ -100,7 +111,8 @@ function Formulario({ salirA, onEnviado }: { salirA: string; onEnviado: (e: Even
   const { field: hora } = useController({ control, name: 'hora' })
   const { field: grave } = useController({ control, name: 'esGrave' })
 
-  const salida = useConfirmarSalida(isDirty)
+  const salida = useConfirmarSalida(isDirty || pendientes.length > 0)
+  const enviando = isSubmitting || progreso !== undefined
 
   // "Esa hora todavía no llega" depende de la fecha: al cambiarla se revisa de nuevo la hora ya escrita.
   useEffect(() => {
@@ -112,7 +124,24 @@ function Formulario({ salirA, onEnviado }: { salirA: string; onEnviado: (e: Even
       <form
         noValidate
         className="grid gap-6 rounded-lg border border-border-default bg-bg-surface p-4 sm:p-6"
-        onSubmit={enviar(async (datos) => onEnviado(await reportarEvento(datos)))}
+        onSubmit={enviar(async (datos) => {
+          if (pendientes.length === 0) {
+            setErrorEvidencia('Adjunta al menos una foto o un PDF.')
+            return
+          }
+          setErrorEvidencia(undefined)
+          setProgreso(0)
+          try {
+            const evento = await reportarEvento(
+              datos,
+              pendientes.map((p) => ({ archivo: p.archivo, codigoTipo: p.codigoTipo })),
+              setProgreso,
+            )
+            onEnviado(evento)
+          } finally {
+            setProgreso(undefined)
+          }
+        })}
       >
         <Aviso tipo="info" titulo="Tu reporte es anónimo">
           Norvia guarda lo que escribas y cuándo llegó, pero no quién lo envió. Si no quieres que se sepa, no pongas tu nombre
@@ -173,9 +202,33 @@ function Formulario({ salirA, onEnviado }: { salirA: string; onEnviado: (e: Even
           onChange={(v) => grave.onChange(v.includes('si'))}
         />
 
+        {tipos.error && !tipos.datos ? (
+          <Aviso tipo="error" titulo="No se pudieron cargar los tipos de archivo">
+            {tipos.error.mensaje}{' '}
+            <button type="button" className="font-medium text-text-link" onClick={() => void cargarTipos('accidente')}>
+              Reintentar
+            </button>
+          </Aviso>
+        ) : tipos.datos ? (
+          <AdjuntosLocales
+            tipos={tipos.datos}
+            pendientes={pendientes}
+            onCambiar={(s) => {
+              setPendientes(s)
+              if (s.length > 0) setErrorEvidencia(undefined)
+            }}
+            error={errorEvidencia}
+            disabled={enviando}
+          />
+        ) : (
+          <p className="text-text-secondary">Cargando qué archivos se pueden adjuntar…</p>
+        )}
+
+        {progreso !== undefined && <BarraProgreso porcentaje={progreso} />}
+
         <div className="flex flex-col-reverse items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
           <Link to={salirA}>Cancelar</Link>
-          <Boton type="submit" cargando={isSubmitting} textoCargando="Enviando…">
+          <Boton type="submit" cargando={enviando} textoCargando="Enviando…" disabled={!tipos.datos}>
             Enviar reporte
           </Boton>
         </div>

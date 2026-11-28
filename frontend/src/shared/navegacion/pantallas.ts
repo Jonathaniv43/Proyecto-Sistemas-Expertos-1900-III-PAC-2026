@@ -28,6 +28,7 @@ export const PANTALLAS: readonly Pantalla[] = [
 
   // Con sesión: comunes
   { patron: '/inicio', nombre: 'Inicio', volver: 'Volver al inicio' },
+  { patron: '/cuenta', nombre: 'Mi ficha', volver: 'Volver a tu ficha' },
   { patron: '/cuenta/contrasena', nombre: 'Cambiar mi contraseña', volver: 'Volver a cambiar tu contraseña' },
   { patron: '/notificaciones', nombre: 'Notificaciones', volver: 'Volver a notificaciones' },
   { patron: '/mis-encuestas', nombre: 'Mis encuestas', volver: 'Volver a mis encuestas' },
@@ -50,6 +51,7 @@ export const PANTALLAS: readonly Pantalla[] = [
   { patron: '/riesgos/:id', nombre: 'Riesgo', volver: 'Volver al riesgo' },
   { patron: '/plan-de-trabajo', nombre: 'Plan de trabajo', volver: 'Volver al plan de trabajo' },
   { patron: '/plan-de-trabajo/nueva', nombre: 'Nueva tarea' },
+  { patron: '/plan-de-trabajo/:id', nombre: 'Tarea', volver: 'Volver a la tarea' },
   { patron: '/eventos', nombre: 'Eventos', volver: 'Volver a eventos' },
   { patron: '/eventos/estadisticas', nombre: 'Estadísticas de eventos', volver: 'Volver a las estadísticas de eventos' },
   { patron: '/eventos/:id', nombre: 'Evento', volver: 'Volver al evento' },
@@ -64,6 +66,7 @@ export const PANTALLAS: readonly Pantalla[] = [
   { patron: '/personas', nombre: 'Personas', volver: 'Volver a personas' },
   { patron: '/personas/nueva', nombre: 'Agregar una persona', volver: 'Volver a agregar una persona' },
   { patron: '/personas/encuestados', nombre: 'Agregar encuestados', volver: 'Volver a agregar encuestados' },
+  { patron: '/personas/:id', nombre: 'Persona', volver: 'Volver a la persona' },
   { patron: '/empresa', nombre: 'Perfil de la empresa', volver: 'Volver al perfil de la empresa' },
   { patron: '/auditoria', nombre: 'Auditoría', volver: 'Volver a auditoría' },
 
