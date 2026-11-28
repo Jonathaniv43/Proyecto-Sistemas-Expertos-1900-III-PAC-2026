@@ -133,11 +133,9 @@ public sealed class RiesgosDelEventoTests(NorviaApiFactory api)
 
     private static async Task<Guid> ReportarAsync(HttpClient cliente)
     {
-        var r = await cliente.PostAsJsonAsync("/api/eventos", new
-        {
-            tipo = "accidente", esGrave = false, descripcion = "Resbalón en el pasillo",
-            fechaHoraEvento = $"{Hoy.AddDays(-3):yyyy-MM-dd}T10:00:00-06:00"
-        });
+        var r = await cliente.PostAsync("/api/eventos", Escenario.FormReportarEvento(
+            descripcion: "Resbalón en el pasillo",
+            fechaHoraEvento: $"{Hoy.AddDays(-3):yyyy-MM-dd}T10:00:00-06:00"));
         r.EnsureSuccessStatusCode();
         return (await Escenario.Json(r)).GetProperty("id").GetGuid();
     }

@@ -66,10 +66,18 @@ public sealed class NorviaApiFactory : WebApplicationFactory<Program>, IAsyncLif
         // así controla cuándo se envía. Lote grande: otras pruebas también dejan notificaciones pendientes.
         builder.UseSetting("Notificaciones:Habilitado", "false");
         builder.UseSetting("Notificaciones:LoteMaximo", "1000");
+        // Almacenamiento: valores de prueba (ValidateOnStart solo verifica que no estén vacíos; no conecta).
+        builder.UseSetting("Almacenamiento:Endpoint", "http://localhost:9090");
+        builder.UseSetting("Almacenamiento:AccessKeyId", "test");
+        builder.UseSetting("Almacenamiento:SecretAccessKey", "test");
+        builder.UseSetting("Almacenamiento:Region", "us-east-1");
+        builder.UseSetting("Almacenamiento:Bucket", "norvia-pruebas");
+        builder.UseSetting("Almacenamiento:MinutosUrlDescarga", "5");
         builder.ConfigureTestServices(servicios =>
         {
             servicios.AddSingleton<IEnvioCorreo>(Correos);
             servicios.AddSingleton<Norvia.Application.Common.Interfaces.IProveedorIdentidad>(Microsoft);
+            servicios.AddSingleton<Norvia.Application.Common.Almacenamiento.IAlmacenamientoArchivos, AlmacenamientoFalso>();
         });
     }
 

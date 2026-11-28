@@ -1,5 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
 using Norvia.API.Extensiones;
+using Norvia.Application.Features.Archivos.Common;
+using Norvia.Application.Features.Archivos.Common.DTOs;
+using Norvia.Application.Features.Archivos.ListarArchivosDocumento;
+using Norvia.Application.Features.Archivos.SubirArchivoDocumento;
 using Norvia.Application.Features.Documentos.AprobarDocumento;
 using Norvia.Application.Features.Documentos.CrearVersionNueva;
 using Norvia.Application.Features.Documentos.DTOs;
@@ -98,6 +102,33 @@ public sealed class DocumentosController : ControllerBase
     public async Task<IActionResult> ObtenerVersion(
         Guid id, Guid versionId, [FromServices] ObtenerVersionServicio servicio, CancellationToken cancellationToken) =>
         (await servicio.EjecutarAsync(id, versionId, cancellationToken)).AHttp(this);
+
+    /// <summary>HU-073b: sube un anexo al documento (multipart/form-data).</summary>
+    [HttpPost("{id:guid}/archivos")]
+    [Consumes("multipart/form-data")]
+    [ProducesResponseType(typeof(ArchivoResponseDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> SubirArchivo(
+        Guid id, IFormFile archivo, [FromForm] string codigoTipoArchivo,
+        [FromServices] SubirArchivoDocumentoServicio servicio, CancellationToken cancellationToken)
+    {
+        using var stream = new MemoryStream();
+        await archivo.CopyToAsync(stream, cancellationToken);
+        stream.Seek(0, SeekOrigin.Begin);
+        var comando = new SubirArchivoComando(stream, archivo.FileName, archivo.ContentType, archivo.Length, codigoTipoArchivo);
+        return (await servicio.EjecutarAsync(id, comando, cancellationToken)).AHttpCreado(this);
+    }
+
+    /// <summary>HU-073b: anexos del documento.</summary>
+    [HttpGet("{id:guid}/archivos")]
+    [ProducesResponseType(typeof(ListaArchivosResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ListarArchivos(
+        Guid id, [FromServices] ListarArchivosDocumentoServicio servicio, CancellationToken cancellationToken) =>
+        (await servicio.EjecutarAsync(id, cancellationToken)).AHttp(this);
 
     /// <summary>HU-074: los documentos vigentes de la empresa, para todas las personas con vínculo; se buscan por título.</summary>
     [HttpGet("vigentes")]

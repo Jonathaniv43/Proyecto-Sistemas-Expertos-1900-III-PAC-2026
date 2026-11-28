@@ -1,6 +1,7 @@
 import { CircleCheck, FilePlus2, PencilLine, TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { ListaArchivos } from '@/shared/archivos'
 import { ContenidoDocumento } from '@/shared/documentos'
 import { NotFoundPage } from '@/shared/components/NotFoundPage'
 import { Aviso } from '@/shared/components/ui/Aviso'
@@ -112,7 +113,7 @@ export function DocumentoPage() {
   const puedeCrearVersion = puedeEditar && v?.estado === 'vigente'
 
   return (
-    <div className="mx-auto grid w-full max-w-layout-narrow gap-6">
+    <div className="grid w-full max-w-layout-narrow gap-6">
       <Volver a="/documentos" texto="Volver a documentos" titulo={d?.titulo} />
       {peticion.error && !d ? (
         <section className="flex flex-col items-center gap-4 rounded-lg border border-border-default bg-bg-surface px-4 py-16 text-center">
@@ -207,6 +208,7 @@ export function DocumentoPage() {
             <ContenidoDocumento contenido={v.contenido} />
           </article>
 
+          <ListaArchivos titulo="Anexos" ruta={`/documentos/${d.id}/archivos`} />
           <HistorialVersiones documentoId={d.id} versionActualId={v.id} claveRecarga={`${v.id}-${v.estado}`} />
 
           <DialogoConfirmacion

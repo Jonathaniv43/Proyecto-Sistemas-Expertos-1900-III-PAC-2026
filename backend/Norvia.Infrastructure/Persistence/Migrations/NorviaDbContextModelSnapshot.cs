@@ -714,6 +714,137 @@ namespace Norvia.Infrastructure.Persistence.Migrations
                     b.ToTable("InvestigacionAccidente");
                 });
 
+            modelBuilder.Entity("Norvia.Domain.Entities.Archivos.Archivo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Activo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("ClaveObjeto")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("FechaSubida")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("HashSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("NombreOriginal")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("character varying(260)");
+
+                    b.Property<Guid?>("SubidoPorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("TamanoBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("TipoArchivoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TipoContenido")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TipoArchivoId");
+
+                    b.HasIndex("EmpresaId", "SubidoPorId");
+
+                    b.HasIndex("EmpresaId", "TipoArchivoId", "Activo");
+
+                    b.ToTable("Archivo");
+                });
+
+            modelBuilder.Entity("Norvia.Domain.Entities.Archivos.ArchivoAccidente", b =>
+                {
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AccidenteId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ArchivoId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("EmpresaId", "AccidenteId", "ArchivoId");
+
+                    b.HasIndex("EmpresaId", "ArchivoId");
+
+                    b.ToTable("ArchivoAccidente");
+                });
+
+            modelBuilder.Entity("Norvia.Domain.Entities.Archivos.ArchivoDocumento", b =>
+                {
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DocumentoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ArchivoId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("EmpresaId", "DocumentoId", "ArchivoId");
+
+                    b.HasIndex("EmpresaId", "ArchivoId");
+
+                    b.ToTable("ArchivoDocumento");
+                });
+
+            modelBuilder.Entity("Norvia.Domain.Entities.Archivos.ArchivoTarea", b =>
+                {
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TareaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ArchivoId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("EmpresaId", "TareaId", "ArchivoId");
+
+                    b.HasIndex("EmpresaId", "ArchivoId");
+
+                    b.ToTable("ArchivoTarea");
+                });
+
+            modelBuilder.Entity("Norvia.Domain.Entities.Archivos.ArchivoVinculo", b =>
+                {
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("VinculoEmpresaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ArchivoId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("EmpresaId", "VinculoEmpresaId", "ArchivoId");
+
+                    b.HasIndex("EmpresaId", "ArchivoId");
+
+                    b.ToTable("ArchivoVinculo");
+                });
+
             modelBuilder.Entity("Norvia.Domain.Entities.Auditoria.RegistroAuditoria", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1106,6 +1237,53 @@ namespace Norvia.Infrastructure.Persistence.Migrations
                             Activo = true,
                             Codigo = "construccion",
                             Nombre = "Construcción"
+                        });
+                });
+
+            modelBuilder.Entity("Norvia.Domain.Entities.Catalogos.TipoArchivoCatalogo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Activo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int?>("MaximoPorRecurso")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Recurso")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)");
+
+                    b.Property<int>("TamanoMaximoMb")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<string[]>("TiposContenido")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique();
+
+                    b.ToTable("TipoArchivo", t =>
+                        {
+                            t.HasCheckConstraint("CK_TipoArchivoCatalogo_Recurso", "\"Recurso\" IN ('tarea', 'accidente', 'documento', 'vinculo')");
                         });
                 });
 
@@ -2337,6 +2515,115 @@ namespace Norvia.Infrastructure.Persistence.Migrations
                     b.Navigation("Empresa");
 
                     b.Navigation("InvestigadaPor");
+                });
+
+            modelBuilder.Entity("Norvia.Domain.Entities.Archivos.Archivo", b =>
+                {
+                    b.HasOne("Norvia.Domain.Entities.Empresas.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Norvia.Domain.Entities.Catalogos.TipoArchivoCatalogo", "TipoArchivo")
+                        .WithMany()
+                        .HasForeignKey("TipoArchivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Norvia.Domain.Entities.Acceso.VinculoEmpresa", "SubidoPor")
+                        .WithMany()
+                        .HasForeignKey("EmpresaId", "SubidoPorId")
+                        .HasPrincipalKey("EmpresaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("SubidoPor");
+
+                    b.Navigation("TipoArchivo");
+                });
+
+            modelBuilder.Entity("Norvia.Domain.Entities.Archivos.ArchivoAccidente", b =>
+                {
+                    b.HasOne("Norvia.Domain.Entities.Accidentes.Accidente", "Accidente")
+                        .WithMany()
+                        .HasForeignKey("EmpresaId", "AccidenteId")
+                        .HasPrincipalKey("EmpresaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Norvia.Domain.Entities.Archivos.Archivo", "Archivo")
+                        .WithMany()
+                        .HasForeignKey("EmpresaId", "ArchivoId")
+                        .HasPrincipalKey("EmpresaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Accidente");
+
+                    b.Navigation("Archivo");
+                });
+
+            modelBuilder.Entity("Norvia.Domain.Entities.Archivos.ArchivoDocumento", b =>
+                {
+                    b.HasOne("Norvia.Domain.Entities.Archivos.Archivo", "Archivo")
+                        .WithMany()
+                        .HasForeignKey("EmpresaId", "ArchivoId")
+                        .HasPrincipalKey("EmpresaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Norvia.Domain.Entities.Documentos.Documento", "Documento")
+                        .WithMany()
+                        .HasForeignKey("EmpresaId", "DocumentoId")
+                        .HasPrincipalKey("EmpresaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Archivo");
+
+                    b.Navigation("Documento");
+                });
+
+            modelBuilder.Entity("Norvia.Domain.Entities.Archivos.ArchivoTarea", b =>
+                {
+                    b.HasOne("Norvia.Domain.Entities.Archivos.Archivo", "Archivo")
+                        .WithMany()
+                        .HasForeignKey("EmpresaId", "ArchivoId")
+                        .HasPrincipalKey("EmpresaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Norvia.Domain.Entities.Plan.Tarea", "Tarea")
+                        .WithMany()
+                        .HasForeignKey("EmpresaId", "TareaId")
+                        .HasPrincipalKey("EmpresaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Archivo");
+
+                    b.Navigation("Tarea");
+                });
+
+            modelBuilder.Entity("Norvia.Domain.Entities.Archivos.ArchivoVinculo", b =>
+                {
+                    b.HasOne("Norvia.Domain.Entities.Archivos.Archivo", "Archivo")
+                        .WithMany()
+                        .HasForeignKey("EmpresaId", "ArchivoId")
+                        .HasPrincipalKey("EmpresaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Norvia.Domain.Entities.Acceso.VinculoEmpresa", "VinculoEmpresa")
+                        .WithMany()
+                        .HasForeignKey("EmpresaId", "VinculoEmpresaId")
+                        .HasPrincipalKey("EmpresaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Archivo");
+
+                    b.Navigation("VinculoEmpresa");
                 });
 
             modelBuilder.Entity("Norvia.Domain.Entities.Auditoria.RegistroAuditoria", b =>

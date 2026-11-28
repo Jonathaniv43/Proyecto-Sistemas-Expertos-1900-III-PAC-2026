@@ -77,16 +77,12 @@ public sealed class AuditoriaAccionesTests(NorviaApiFactory api)
             })).StatusCode);
 
         // M6 + M5: evento -> investigar -> medida -> estado tarea -> cierre evento
-        var crearEv = await sst.PostAsJsonAsync("/api/eventos", new
-        {
-            tipo = "accidente",
-            esGrave = false,
-            // Relativa al momento real (no una hora de pared fija): un evento "futuro" según el
-            // reloj del servidor se rechaza (ReportarEventoServicio), y los runners de CI corren
-            // en UTC a cualquier hora del día.
-            fechaHoraEvento = DateTime.UtcNow.AddMinutes(-10).ToString("yyyy-MM-ddTHH:mm:ssK"),
-            descripcion = "Tropiezo en pasillo"
-        });
+        // fechaHoraEvento relativa al momento real: un evento "futuro" según el reloj del servidor
+        // se rechaza (ReportarEventoServicio), y los runners de CI corren en UTC a cualquier hora.
+        var crearEv = await sst.PostAsync("/api/eventos", Escenario.FormReportarEvento(
+            tipo: "accidente",
+            fechaHoraEvento: DateTime.UtcNow.AddMinutes(-10).ToString("O"),
+            descripcion: "Tropiezo en pasillo"));
         Assert.Equal(HttpStatusCode.Created, crearEv.StatusCode);
         var eventoId = (await Escenario.Json(crearEv)).GetProperty("id").GetGuid();
 
@@ -208,13 +204,8 @@ public sealed class AuditoriaAccionesTests(NorviaApiFactory api)
             respuestas = new[] { new { preguntaId, textoLibre = "Respuesta anónima" } }
         })).StatusCode);
 
-        Assert.Equal(HttpStatusCode.Created, (await encuestado.PostAsJsonAsync("/api/eventos", new
-        {
-            tipo = "condicion_insegura",
-            esGrave = false,
-            fechaHoraEvento = DateTime.UtcNow.AddMinutes(-5),
-            descripcion = "Barandal flojo"
-        })).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await encuestado.PostAsync("/api/eventos",
+            Escenario.FormReportarEvento(tipo: "condicion_insegura", descripcion: "Barandal flojo"))).StatusCode);
 
         await using var db = api.NuevoContexto(empresa.EmpresaId);
         var registros = await db.RegistroAuditoria.AsNoTracking().ToListAsync();
