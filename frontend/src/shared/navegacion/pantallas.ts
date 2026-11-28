@@ -38,6 +38,9 @@ export const PANTALLAS: readonly Pantalla[] = [
   { patron: '/documentos-vigentes/:id', nombre: 'Documento vigente', volver: 'Volver al documento' },
   { patron: '/eventos/reportar', nombre: 'Reportar un evento', volver: 'Volver a reportar un evento' },
 
+  // Vista de conjunto del admin y del Responsable SST (HU-087)
+  { patron: '/panel', nombre: 'Panel de avance', volver: 'Volver al panel de avance' },
+
   // Gestión SST
   { patron: '/encuestas', nombre: 'Encuestas', volver: 'Volver a encuestas' },
   { patron: '/encuestas/nueva', nombre: 'Nueva encuesta', volver: 'Volver a nueva encuesta' },

@@ -9,6 +9,7 @@ import { PerfilEmpresaPage } from '@/features/empresas/pages/PerfilEmpresaPage'
 import { EmpresasRegistradasPage } from '@/features/empresas/pages/EmpresasRegistradasPage'
 import { RegistroEmpresaPage } from '@/features/empresas/pages/RegistroEmpresaPage'
 import { InicioPage } from '@/features/inicio/pages/InicioPage'
+import { PanelPage } from '@/features/panel/pages/PanelPage'
 import { CompararEncuestasPage } from '@/features/encuestas/pages/CompararEncuestasPage'
 import { EncuestaPage } from '@/features/encuestas/pages/EncuestaPage'
 import { EncuestasPage } from '@/features/encuestas/pages/EncuestasPage'
@@ -165,6 +166,7 @@ export const router = createBrowserRouter([
             element: <RequiereRol roles={ROLES_GESTION} />,
             children: [
               { path: 'empresa', element: <PerfilEmpresaPage /> },
+              { path: 'panel', element: <PanelPage /> },
               { path: 'riesgos', element: <RiesgosPage /> },
               { path: 'riesgos/nuevo', element: <NuevoRiesgoPage /> },
               { path: 'riesgos/imprimir', element: <ImprimirMatrizPage /> },

@@ -177,6 +177,9 @@ public static class CatalogoPermisos
         Empresa("evento.medida.crear", "Agregar una medida correctiva a un evento", "POST", "api/eventos/{id}/medidas-correctivas",
             "responsable_sst"),
 
+        // HU-087: panel de avance, solo cifras calculadas al pedirlas (RN-52).
+        Empresa("panel.ver", "Ver el panel de avance", "GET", "api/panel", "admin_empresa", "responsable_sst"),
+
         // HU-045/HU-100/HU-023: archivos (D14) — la autorización fina la aplica el servicio.
         Empresa("archivo.tarea.subir", "Subir evidencia a una tarea", "POST", "api/plan-trabajo/tareas/{id}/archivos",
             "admin_empresa", "responsable_sst", "colaborador"),
