@@ -34,6 +34,7 @@ import { DocumentosVigentesPage } from '@/features/documentos/pages/DocumentosVi
 import { AuditoriaPage } from '@/features/auditoria/pages/AuditoriaPage'
 import { EditarBorradorPage } from '@/features/documentos/pages/EditarBorradorPage'
 import { GenerarDocumentoPage } from '@/features/documentos/pages/GenerarDocumentoPage'
+import { ImprimirVigentesPage } from '@/features/documentos/pages/ImprimirVigentesPage'
 import { VersionDocumentoPage } from '@/features/documentos/pages/VersionDocumentoPage'
 import { EstadisticasEventosPage } from '@/features/eventos/pages/EstadisticasEventosPage'
 import { EventoPage } from '@/features/eventos/pages/EventoPage'
@@ -182,6 +183,8 @@ export const router = createBrowserRouter([
               { path: 'encuestas/:id/resultados', element: <ResultadosEncuestaPage /> },
               // HU-070 y HU-073: políticas, procedimientos y sus versiones; el admin consulta.
               { path: 'documentos', element: <DocumentosEmpresaPage /> },
+              // HU-076: las vigentes juntas para imprimir; admin y Responsable SST.
+              { path: 'documentos/imprimir', element: <ImprimirVigentesPage /> },
               { path: 'documentos/:id', element: <DocumentoEmpresaPage /> },
               // HU-099: registro inalterable de acciones; solo gestión.
               { path: 'auditoria', element: <AuditoriaPage /> },

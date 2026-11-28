@@ -71,3 +71,11 @@ export interface DocumentoDetalle {
   /** Lo que falta completar en la versión: el texto de cada `[Completar: …]` (RN-49). */
   porCompletar: string[]
 }
+
+/** GET /api/documentos/vigentes/impresion (HU-076): todas las vigentes juntas, con los datos de la portada. */
+export interface ImpresionDocumentosVigentes {
+  empresa: { razonSocial: string; rtn: string; direccion: string | null }
+  generadoEn: string
+  /** Primero las políticas y después los procedimientos, cada grupo por título. Vacío si no hay vigentes. */
+  documentos: DocumentoVigente[]
+}

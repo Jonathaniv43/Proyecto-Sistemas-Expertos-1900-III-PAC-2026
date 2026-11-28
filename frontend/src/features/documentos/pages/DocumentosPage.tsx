@@ -1,4 +1,4 @@
-import { FilePlus, FileText, TriangleAlert } from 'lucide-react'
+import { FilePlus, FileText, Printer, TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Boton } from '@/shared/components/ui/Boton'
@@ -13,7 +13,8 @@ import type { DocumentoResumen } from '../types/documentos'
 
 /**
  * HU-070: las políticas y los procedimientos de la empresa, el último actualizado primero, con el estado de su versión
- * de trabajo. Solo el Responsable SST genera documentos; el admin los consulta.
+ * de trabajo. Solo el Responsable SST genera documentos; el admin los consulta. Los dos imprimen las vigentes juntas
+ * (HU-076).
  */
 export function DocumentosPage() {
   const peticion = usePeticion(listarDocumentos)
@@ -38,7 +39,16 @@ export function DocumentosPage() {
           <h1 className="text-xl font-semibold">Documentos</h1>
           <p className="text-text-secondary">Las políticas y los procedimientos de seguridad y salud de la empresa.</p>
         </div>
-        {puedeGenerar && documentos && documentos.length > 0 && generar}
+        {documentos && documentos.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            {/* HU-076: si ninguno está vigente todavía, la vista de impresión lo avisa. */}
+            <Link to="/documentos/imprimir" className={clasesBoton('secundario')}>
+              <Printer aria-hidden size={16} strokeWidth={1.5} />
+              Imprimir las vigentes
+            </Link>
+            {puedeGenerar && generar}
+          </div>
+        )}
       </header>
 
       {peticion.error && !documentos ? (

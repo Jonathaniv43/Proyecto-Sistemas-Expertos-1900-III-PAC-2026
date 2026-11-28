@@ -771,8 +771,9 @@
 }
 
 /*
- * Documento vigente (HU-074) y matriz de riesgos (HU-075): "Descargar PDF" abre la impresión del navegador.
- * Se imprime solo el área imprimible correspondiente, sin barra de la app ni botones de navegación.
+ * Documento vigente (HU-074), matriz de riesgos (HU-075) y políticas vigentes juntas (HU-076): "Descargar PDF" abre la
+ * impresión del navegador. Se imprime solo el área imprimible correspondiente, sin barra de la app ni botones de
+ * navegación. En HU-076, la portada y cada documento empiezan en una página nueva.
  */
 @page matriz {
   size: landscape;
@@ -781,7 +782,8 @@
 
 @media print {
   body:has(.documento-imprimible) *,
-  body:has(.matriz-imprimible) * {
+  body:has(.matriz-imprimible) *,
+  body:has(.vigentes-imprimibles) * {
     visibility: hidden;
   }
 
@@ -789,12 +791,15 @@
   body:has(.documento-imprimible) .documento-imprimible,
   body:has(.documento-imprimible) .documento-imprimible *,
   body:has(.matriz-imprimible) .matriz-imprimible,
-  body:has(.matriz-imprimible) .matriz-imprimible * {
+  body:has(.matriz-imprimible) .matriz-imprimible *,
+  body:has(.vigentes-imprimibles) .vigentes-imprimibles,
+  body:has(.vigentes-imprimibles) .vigentes-imprimibles * {
     visibility: visible;
   }
 
   .documento-imprimible,
-  .matriz-imprimible {
+  .matriz-imprimible,
+  .vigentes-imprimibles {
     position: absolute;
     inset: 0 auto auto 0;
     width: 100%;
@@ -805,13 +810,24 @@
   }
 
   .documento-imprimible .no-imprimir,
-  .matriz-imprimible .no-imprimir {
+  .matriz-imprimible .no-imprimir,
+  .vigentes-imprimibles .no-imprimir {
     display: none;
   }
 
-  .documento-imprimible article {
+  .documento-imprimible article,
+  .vigentes-imprimibles .pagina-impresion {
     border: 0;
     padding: 0;
+  }
+
+  /* Sin el espacio de la cuadrícula: el salto de página ya separa la portada y los documentos. */
+  .vigentes-imprimibles {
+    display: block;
+  }
+
+  .vigentes-imprimibles .pagina-impresion + .pagina-impresion {
+    break-before: page;
   }
 
   .matriz-imprimible .tabla-contenedor {
