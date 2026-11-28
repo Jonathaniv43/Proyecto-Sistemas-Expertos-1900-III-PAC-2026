@@ -1,5 +1,6 @@
 import { TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useWatch } from 'react-hook-form'
 import { sesion as sesionApi } from '@/shared/api'
 import { Aviso } from '@/shared/components/ui/Aviso'
 import { Boton } from '@/shared/components/ui/Boton'
@@ -12,6 +13,8 @@ import { usePeticion } from '@/shared/hooks/usePeticion'
 import { useTieneRol, ROLES } from '@/shared/sesion'
 import { actualizarPerfil, obtenerPerfil } from '../api/perfil'
 import { listarRubrosRegistro } from '../api/registro'
+import { calcularComision, textoCambioTramo } from '../comision'
+import { ComposicionComision } from '../components/ComposicionComision'
 import { perfilEmpresaEsquema } from '../schemas/perfilEmpresa'
 import type { ActualizarPerfilRequest, PerfilEmpresa } from '../types/perfil'
 import type { RubroRegistro } from '../types/registro'
@@ -22,6 +25,7 @@ const MAXIMO_RADIOS = 5
  * HU-026: perfil de la empresa. La administración completa y actualiza razón social, rubro, número
  * de trabajadores permanentes, dirección y actividad económica. El RTN no se edita: con él se inicia
  * sesión. El Responsable SST lo ve sin poder cambiarlo.
+ * HU-028: debajo del número de trabajadores, la composición de la comisión que exige el art. 14.
  */
 export function PerfilEmpresaPage() {
   const puedeEditar = useTieneRol([ROLES.adminEmpresa])
@@ -93,7 +97,8 @@ function FormularioPerfil({
   rubros: RubroRegistro[]
   onGuardado: (perfil: PerfilEmpresa) => void
 }) {
-  const [guardado, setGuardado] = useState(false)
+  // Perfil antes y después del último guardado: con ellos se decide el recordatorio del art. 17.
+  const [guardado, setGuardado] = useState<{ antes: PerfilEmpresa; ahora: PerfilEmpresa } | null>(null)
   const valores = (p: PerfilEmpresa) => ({
     razonSocial: p.razonSocial,
     rubroCodigo: rubros.find((r) => r.nombre === p.rubroNombre)?.codigo ?? '',
@@ -106,6 +111,7 @@ function FormularioPerfil({
   const {
     register,
     reset,
+    control,
     formState: { errors, isDirty, isSubmitting },
     enviar,
     errorGeneral,
@@ -116,17 +122,24 @@ function FormularioPerfil({
     },
   })
 
+  // En vivo (HU-028): con el número escrito si es válido; si no, con lo guardado (el error queda en el campo).
+  const escrito = perfilEmpresaEsquema.shape.trabajadoresPermanentes.safeParse(
+    useWatch({ control, name: 'trabajadoresPermanentes' }),
+  )
+  const trabajadoresVivo = escrito.success ? escrito.data : perfil.trabajadoresPermanentes
+  const comisionVivo = escrito.success ? calcularComision(escrito.data) : perfil.comision
+
   const opcionesRubro = rubros.map((r) => ({ valor: r.codigo, texto: r.nombre }))
   const campoRubro = {
     etiqueta: 'Rubro',
     required: true,
-    registro: register('rubroCodigo', { onChange: () => setGuardado(false) }),
+    registro: register('rubroCodigo', { onChange: () => setGuardado(null) }),
     opciones: opcionesRubro,
     error: errors.rubroCodigo,
     ayuda: 'Cambiarlo cambia las categorías de riesgo que aparecen al crear una encuesta nueva.',
   }
   const registrar = (campo: 'razonSocial' | 'trabajadoresPermanentes' | 'direccion' | 'actividadEconomica') =>
-    register(campo, { onChange: () => setGuardado(false) })
+    register(campo, { onChange: () => setGuardado(null) })
 
   return (
     <form
@@ -146,10 +159,13 @@ function FormularioPerfil({
         sesionApi.actualizarRazonSocial(nuevo.razonSocial)
         onGuardado(nuevo)
         reset(valores(nuevo))
-        setGuardado(true)
+        setGuardado({ antes: perfil, ahora: nuevo })
       })}
     >
-      <div role="status" className="contents">{guardado && <Aviso tipo="exito">Se guardaron los cambios del perfil.</Aviso>}</div>
+      <div role="status" className="contents">
+        {guardado && <Aviso tipo="exito">Se guardaron los cambios del perfil.</Aviso>}
+        {guardado && <AvisoCambioTrabajadores {...guardado} />}
+      </div>
       <AvisoIncompleto perfil={perfil} puedeEditar />
       {errorGeneral && <Aviso tipo="error">{errorGeneral}</Aviso>}
 
@@ -179,6 +195,12 @@ function FormularioPerfil({
           error={errors.trabajadoresPermanentes}
           ayuda="Personas con contrato permanente, sin contar temporales."
         />
+        <ComposicionComision
+          comision={comisionVivo}
+          trabajadores={trabajadoresVivo}
+          puedeEditar
+          pendiente={escrito.success && escrito.data !== perfil.trabajadoresPermanentes}
+        />
         <CampoTexto
           etiqueta="Actividad económica"
           autoComplete="off"
@@ -203,20 +225,40 @@ function PerfilSoloLectura({ perfil }: { perfil: PerfilEmpresa }) {
   return (
     <>
       <AvisoIncompleto perfil={perfil} puedeEditar={false} />
-      <dl className="grid gap-4 rounded-lg border border-border-default bg-bg-surface p-4 sm:p-6">
-        <Dato etiqueta="Razón social">{perfil.razonSocial}</Dato>
-        <Dato etiqueta="RTN">
-          <span className="tabular-nums">{perfil.rtn}</span>
-        </Dato>
-        <Dato etiqueta="Rubro">{perfil.rubroNombre ?? vacio}</Dato>
-        <Dato etiqueta="Trabajadores permanentes">
-          {perfil.trabajadoresPermanentes !== null ? <span className="tabular-nums">{perfil.trabajadoresPermanentes}</span> : vacio}
-        </Dato>
-        <Dato etiqueta="Actividad económica">{perfil.actividadEconomica ?? vacio}</Dato>
-        <Dato etiqueta="Dirección">{perfil.direccion ?? vacio}</Dato>
-      </dl>
+      {/* Dos listas: la composición de la comisión va justo debajo del dato del que sale, y no es un par dt/dd. */}
+      <div className="grid gap-4 rounded-lg border border-border-default bg-bg-surface p-4 sm:p-6">
+        <dl className="grid gap-4">
+          <Dato etiqueta="Razón social">{perfil.razonSocial}</Dato>
+          <Dato etiqueta="RTN">
+            <span className="tabular-nums">{perfil.rtn}</span>
+          </Dato>
+          <Dato etiqueta="Rubro">{perfil.rubroNombre ?? vacio}</Dato>
+          <Dato etiqueta="Trabajadores permanentes">
+            {perfil.trabajadoresPermanentes !== null ? <span className="tabular-nums">{perfil.trabajadoresPermanentes}</span> : vacio}
+          </Dato>
+        </dl>
+        <ComposicionComision comision={perfil.comision} trabajadores={perfil.trabajadoresPermanentes} puedeEditar={false} />
+        <dl className="grid gap-4">
+          <Dato etiqueta="Actividad económica">{perfil.actividadEconomica ?? vacio}</Dato>
+          <Dato etiqueta="Dirección">{perfil.direccion ?? vacio}</Dato>
+        </dl>
+      </div>
       <p className="text-text-secondary">Solo quien administra la empresa puede cambiar estos datos.</p>
     </>
+  )
+}
+
+/**
+ * HU-028: recordatorio del art. 17 al guardar otro número de trabajadores. No aparece la primera vez
+ * que se registra (antes no había número): eso no es un cambio para la Secretaría de Trabajo.
+ */
+function AvisoCambioTrabajadores({ antes, ahora }: { antes: PerfilEmpresa; ahora: PerfilEmpresa }) {
+  if (antes.trabajadoresPermanentes === null || antes.trabajadoresPermanentes === ahora.trabajadoresPermanentes) return null
+  const cambioTramo = textoCambioTramo(antes.comision, ahora.comision)
+  return (
+    <Aviso tipo="info" titulo="Comunica el cambio a la Secretaría de Trabajo.">
+      El reglamento pide avisar los cambios en el número de trabajadores (art. 17).{cambioTramo && ` ${cambioTramo}`}
+    </Aviso>
   )
 }
 
