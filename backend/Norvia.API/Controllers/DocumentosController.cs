@@ -11,6 +11,8 @@ using Norvia.Application.Features.Documentos.EditarBorrador;
 using Norvia.Application.Features.Documentos.EditarBorrador.DTOs;
 using Norvia.Application.Features.Documentos.GenerarDocumento;
 using Norvia.Application.Features.Documentos.GenerarDocumento.DTOs;
+using Norvia.Application.Features.Documentos.ImprimirVigentes;
+using Norvia.Application.Features.Documentos.ImprimirVigentes.DTOs;
 using Norvia.Application.Features.Documentos.ListarDocumentos;
 using Norvia.Application.Features.Documentos.ListarPlantillasDisponibles;
 using Norvia.Application.Features.Documentos.ListarVersiones;
@@ -22,7 +24,7 @@ using Norvia.Application.Features.Documentos.ObtenerVigente;
 
 namespace Norvia.API.Controllers;
 
-/// <summary>Módulo Documentos (M9): políticas y procedimientos de la empresa (D13, HU-070 a HU-074).</summary>
+/// <summary>Módulo Documentos (M9): políticas y procedimientos de la empresa (D13, HU-070 a HU-074 y HU-076).</summary>
 [ApiController]
 [Route("api/documentos")]
 public sealed class DocumentosController : ControllerBase
@@ -137,6 +139,17 @@ public sealed class DocumentosController : ControllerBase
     public async Task<IActionResult> Vigentes(
         [FromQuery] FiltrosVigentesDto filtros, [FromServices] ListarVigentesServicio servicio, CancellationToken cancellationToken) =>
         (await servicio.EjecutarAsync(filtros, cancellationToken)).AHttp(this);
+
+    /// <summary>
+    /// HU-076: todas las versiones vigentes con los datos de la empresa, para imprimirlas en un solo documento. Se declara
+    /// antes que <c>vigentes/{id:guid}</c>; la restricción <c>guid</c> evita que "impresion" se tome como un id.
+    /// </summary>
+    [HttpGet("vigentes/impresion")]
+    [ProducesResponseType(typeof(ImpresionDocumentosVigentesResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ImpresionVigentes(
+        [FromServices] ImprimirVigentesServicio servicio, CancellationToken cancellationToken) =>
+        (await servicio.EjecutarAsync(cancellationToken)).AHttp(this);
 
     /// <summary>HU-074: la versión vigente de un documento. Sin versión vigente (solo un borrador), 404.</summary>
     [HttpGet("vigentes/{id:guid}")]

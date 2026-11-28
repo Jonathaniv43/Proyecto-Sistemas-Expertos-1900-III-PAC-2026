@@ -49,6 +49,9 @@ public static class CatalogoPermisos
         // HU-074: las versiones vigentes, para todas las personas de la empresa (también el encuestado, RN-74).
         Empresa("documento.vigentes", "Ver los documentos vigentes", "GET", "api/documentos/vigentes",
             "admin_empresa", "responsable_sst", "colaborador", "encuestado"),
+        // HU-076: todas las vigentes juntas para imprimirlas (antes que vigentes/{id}, como en el controller).
+        Empresa("documento.vigentes.impresion", "Imprimir las políticas y los procedimientos vigentes", "GET",
+            "api/documentos/vigentes/impresion", "admin_empresa", "responsable_sst"),
         Empresa("documento.vigente.ver", "Ver un documento vigente", "GET", "api/documentos/vigentes/{id}",
             "admin_empresa", "responsable_sst", "colaborador", "encuestado"),
 

@@ -57,6 +57,7 @@ export const PANTALLAS: readonly Pantalla[] = [
   { patron: '/eventos/:id', nombre: 'Evento', volver: 'Volver al evento' },
   { patron: '/documentos', nombre: 'Documentos', volver: 'Volver a documentos' },
   { patron: '/documentos/generar', nombre: 'Generar documento' },
+  { patron: '/documentos/imprimir', nombre: 'Imprimir las vigentes', volver: 'Volver a imprimir las vigentes' },
   { patron: '/documentos/:id', nombre: 'Documento', volver: 'Volver al documento' },
   // Tras guardar el borrador se vuelve al documento y "Volver" lleva a la lista, no al editor (§ Editor de documento).
   { patron: '/documentos/:id/editar', nombre: 'Editar borrador' },
