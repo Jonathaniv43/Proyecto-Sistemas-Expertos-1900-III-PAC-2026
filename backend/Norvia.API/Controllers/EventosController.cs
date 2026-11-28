@@ -1,5 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
 using Norvia.API.Extensiones;
+using Norvia.Application.Features.Archivos.Common;
+using Norvia.Application.Features.Archivos.Common.DTOs;
+using Norvia.Application.Features.Archivos.ListarArchivosEvento;
+using Norvia.Application.Features.Archivos.SubirArchivoEvento;
 using Norvia.Application.Features.Eventos.ListarEventos;
 using Norvia.Application.Features.Eventos.ListarEventos.DTOs;
 using Norvia.Application.Features.Eventos.ObtenerEvento;
@@ -110,6 +114,33 @@ public sealed class EventosController : ControllerBase
     public async Task<IActionResult> CrearMedida(
         Guid id, CrearMedidaCorrectivaRequestDto request, [FromServices] CrearMedidaCorrectivaServicio servicio, CancellationToken cancellationToken) =>
         (await servicio.EjecutarAsync(id, request, cancellationToken)).AHttpCreado(this);
+
+    /// <summary>HU-100: sube una evidencia (documento, foto) al evento (multipart/form-data). Solo admin y responsable_sst.</summary>
+    [HttpPost("{id:guid}/evidencias")]
+    [Consumes("multipart/form-data")]
+    [ProducesResponseType(typeof(ArchivoResponseDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> SubirEvidencia(
+        Guid id, IFormFile archivo, [FromForm] string codigoTipoArchivo,
+        [FromServices] SubirArchivoEventoServicio servicio, CancellationToken cancellationToken)
+    {
+        using var stream = new MemoryStream();
+        await archivo.CopyToAsync(stream, cancellationToken);
+        stream.Seek(0, SeekOrigin.Begin);
+        var comando = new SubirArchivoComando(stream, archivo.FileName, archivo.ContentType, archivo.Length, codigoTipoArchivo);
+        return (await servicio.EjecutarAsync(id, comando, cancellationToken)).AHttpCreado(this);
+    }
+
+    /// <summary>HU-100: evidencias adjuntas al evento. Solo admin y responsable_sst.</summary>
+    [HttpGet("{id:guid}/evidencias")]
+    [ProducesResponseType(typeof(IReadOnlyList<ArchivoResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ListarEvidencias(
+        Guid id, [FromServices] ListarArchivosEventoServicio servicio, CancellationToken cancellationToken) =>
+        (await servicio.EjecutarAsync(id, cancellationToken)).AHttp(this);
 
     /// <summary>HU-051: los riesgos que el evento reveló y los que se reevaluaron a raíz de él, con el nivel de antes y después.</summary>
     [HttpGet("{id:guid}/riesgos")]

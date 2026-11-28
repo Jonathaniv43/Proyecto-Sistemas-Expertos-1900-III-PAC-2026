@@ -14,8 +14,8 @@ public sealed class CambiarEstadoTareaRepositorio(NorviaDbContext db) : ICambiar
     public Task<short> RolDelVinculoAsync(Guid vinculoId, CancellationToken ct) =>
         db.VinculoEmpresa.AsNoTracking().Where(v => v.Id == vinculoId).Select(v => v.RolId).SingleAsync(ct);
 
-    // La tabla Archivo (evidencias) llega con HU-045: por ahora ninguna tarea tiene evidencia.
-    public Task<int> EvidenciasAsync(Guid tareaId, CancellationToken ct) => Task.FromResult(0);
+    public Task<int> EvidenciasAsync(Guid tareaId, CancellationToken ct) =>
+        db.ArchivoTarea.CountAsync(at => at.TareaId == tareaId && at.Archivo.Activo, ct);
 
     public async Task<TareaResponseDto> ProyectarAsync(Guid tareaId, CancellationToken ct) =>
         (await ProyeccionTarea.ListarAsync(db.Tarea.Where(t => t.Id == tareaId), ct)).Single();
