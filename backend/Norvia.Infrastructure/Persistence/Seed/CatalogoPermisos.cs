@@ -130,6 +130,18 @@ public static class CatalogoPermisos
         Empresa("empresa.perfil.actualizar", "Actualizar perfil de la empresa", "PATCH", "api/empresas/perfil",
             "admin_empresa"),
 
+        // HU-121: color y logo de la empresa (D31, RN-97). Todos los roles los leen; solo el admin los cambia.
+        Empresa("empresa.marca.leer", "Ver el color y el logo de la empresa", "GET", "api/empresas/marca",
+            "admin_empresa", "responsable_sst", "colaborador", "encuestado"),
+        Empresa("empresa.marca.color", "Cambiar el color de marca", "PUT", "api/empresas/marca/color",
+            "admin_empresa"),
+        Empresa("empresa.marca.logo", "Subir el logo de la empresa", "POST", "api/empresas/marca/logos",
+            "admin_empresa"),
+        Empresa("empresa.marca.logo.desactivar", "Quitar un logo de la empresa", "PATCH", "api/empresas/marca/logos/{tipo}/estado",
+            "admin_empresa"),
+        Empresa("empresa.marca.restablecer", "Volver al tema de Norvia", "POST", "api/empresas/marca/restablecimiento",
+            "admin_empresa"),
+
         // HU-029: elegir categorías de riesgo para una encuesta.
         Empresa("encuesta.categoria.listar", "Ver categorías de riesgo disponibles", "GET", "api/encuestas/categorias-disponibles",
             "admin_empresa", "responsable_sst"),

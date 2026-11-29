@@ -72,6 +72,7 @@ export const PANTALLAS: readonly Pantalla[] = [
   { patron: '/personas/encuestados', nombre: 'Agregar encuestados', volver: 'Volver a agregar encuestados' },
   { patron: '/personas/:id', nombre: 'Persona', volver: 'Volver a la persona' },
   { patron: '/empresa', nombre: 'Perfil de la empresa', volver: 'Volver al perfil de la empresa' },
+  { patron: '/empresa/apariencia', nombre: 'Color y logo', volver: 'Volver a color y logo' },
   { patron: '/auditoria', nombre: 'Auditoría', volver: 'Volver a auditoría' },
 
   // Plataforma
