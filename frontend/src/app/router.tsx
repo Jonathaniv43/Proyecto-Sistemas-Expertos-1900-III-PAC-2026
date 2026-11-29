@@ -5,6 +5,7 @@ import { LoginPlataformaPage } from '@/features/auth/pages/LoginPlataformaPage'
 import { RestablecerContrasenaPage } from '@/features/auth/pages/RestablecerContrasenaPage'
 import { SolicitarCambioContrasenaPage } from '@/features/auth/pages/SolicitarCambioContrasenaPage'
 import { VerificarCuentaPage } from '@/features/auth/pages/VerificarCuentaPage'
+import { ColorLogoPage } from '@/features/empresas/pages/ColorLogoPage'
 import { PerfilEmpresaPage } from '@/features/empresas/pages/PerfilEmpresaPage'
 import { EmpresasRegistradasPage } from '@/features/empresas/pages/EmpresasRegistradasPage'
 import { RegistroEmpresaPage } from '@/features/empresas/pages/RegistroEmpresaPage'
@@ -115,6 +116,8 @@ export const router = createBrowserRouter([
               { path: 'personas/nueva', element: <AgregarPersonaPage /> },
               { path: 'personas/encuestados', element: <AgregarEncuestadosPage /> },
               { path: 'personas/:id', element: <MiFichaPage /> },
+              // HU-121: color y logo de la empresa (nivel 2 del perfil).
+              { path: 'empresa/apariencia', element: <ColorLogoPage /> },
             ],
           },
           {

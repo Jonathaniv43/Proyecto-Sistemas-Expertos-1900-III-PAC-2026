@@ -15,6 +15,7 @@ import { actualizarPerfil, obtenerPerfil } from '../api/perfil'
 import { listarRubrosRegistro } from '../api/registro'
 import { calcularComision, textoCambioTramo } from '../comision'
 import { ComposicionComision } from '../components/ComposicionComision'
+import { CardColorLogo } from '../components/marca/CardColorLogo'
 import { perfilEmpresaEsquema } from '../schemas/perfilEmpresa'
 import type { ActualizarPerfilRequest, PerfilEmpresa } from '../types/perfil'
 import type { RubroRegistro } from '../types/registro'
@@ -69,7 +70,11 @@ export function PerfilEmpresaPage() {
             [0, 1, 2, 3].map((i) => <div key={i} className="h-table-row animate-pulse rounded-sm bg-bg-subtle motion-reduce:animate-none" />)}
         </div>
       ) : puedeEditar ? (
-        <FormularioPerfil perfil={actual} rubros={rubros.datos!} onGuardado={setActual} />
+        <>
+          <FormularioPerfil perfil={actual} rubros={rubros.datos!} onGuardado={setActual} />
+          {/* HU-121: al pie, después de Identificación y Actividad. */}
+          <CardColorLogo />
+        </>
       ) : (
         <PerfilSoloLectura perfil={actual} />
       )}

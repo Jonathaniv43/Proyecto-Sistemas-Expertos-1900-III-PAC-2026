@@ -15,6 +15,12 @@ public class Empresa
     public DateTime CreadaEn { get; set; }
 
     /// <summary>
+    /// D31, HU-121: color de marca en <c>#RRGGBB</c> (mayúsculas); nulo = tema de Norvia. Solo se guarda este color:
+    /// la escala de tonos la calcula la web (3FN).
+    /// </summary>
+    public string? ColorMarca { get; set; }
+
+    /// <summary>
     /// RN-32 (art. 12 y 14 del reglamento): representantes que exige la Comisión Mixta por cada parte. Con menos de 10
     /// trabajadores permanentes es 0: la empresa no está obligada a tener comisión. Se calcula y no se guarda.
     /// </summary>
