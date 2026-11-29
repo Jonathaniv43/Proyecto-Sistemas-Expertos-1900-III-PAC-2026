@@ -49,6 +49,9 @@ public static class CatalogoPermisos
         // HU-074: las versiones vigentes, para todas las personas de la empresa (también el encuestado, RN-74).
         Empresa("documento.vigentes", "Ver los documentos vigentes", "GET", "api/documentos/vigentes",
             "admin_empresa", "responsable_sst", "colaborador", "encuestado"),
+        // HU-076: todas las vigentes juntas para imprimirlas (antes que vigentes/{id}, como en el controller).
+        Empresa("documento.vigentes.impresion", "Imprimir las políticas y los procedimientos vigentes", "GET",
+            "api/documentos/vigentes/impresion", "admin_empresa", "responsable_sst"),
         Empresa("documento.vigente.ver", "Ver un documento vigente", "GET", "api/documentos/vigentes/{id}",
             "admin_empresa", "responsable_sst", "colaborador", "encuestado"),
 
@@ -127,6 +130,18 @@ public static class CatalogoPermisos
         Empresa("empresa.perfil.actualizar", "Actualizar perfil de la empresa", "PATCH", "api/empresas/perfil",
             "admin_empresa"),
 
+        // HU-121: color y logo de la empresa (D31, RN-97). Todos los roles los leen; solo el admin los cambia.
+        Empresa("empresa.marca.leer", "Ver el color y el logo de la empresa", "GET", "api/empresas/marca",
+            "admin_empresa", "responsable_sst", "colaborador", "encuestado"),
+        Empresa("empresa.marca.color", "Cambiar el color de marca", "PUT", "api/empresas/marca/color",
+            "admin_empresa"),
+        Empresa("empresa.marca.logo", "Subir el logo de la empresa", "POST", "api/empresas/marca/logos",
+            "admin_empresa"),
+        Empresa("empresa.marca.logo.desactivar", "Quitar un logo de la empresa", "PATCH", "api/empresas/marca/logos/{tipo}/estado",
+            "admin_empresa"),
+        Empresa("empresa.marca.restablecer", "Volver al tema de Norvia", "POST", "api/empresas/marca/restablecimiento",
+            "admin_empresa"),
+
         // HU-029: elegir categorías de riesgo para una encuesta.
         Empresa("encuesta.categoria.listar", "Ver categorías de riesgo disponibles", "GET", "api/encuestas/categorias-disponibles",
             "admin_empresa", "responsable_sst"),
@@ -173,6 +188,11 @@ public static class CatalogoPermisos
             "admin_empresa", "responsable_sst"),
         Empresa("evento.medida.crear", "Agregar una medida correctiva a un evento", "POST", "api/eventos/{id}/medidas-correctivas",
             "responsable_sst"),
+
+        // HU-087: panel de avance, solo cifras calculadas al pedirlas (RN-52).
+        Empresa("panel.ver", "Ver el panel de avance", "GET", "api/panel", "admin_empresa", "responsable_sst"),
+        // HU-089: lo que vence en el mes y los recordatorios del reglamento (arts. 24 y 25.o).
+        Empresa("panel.vencimientos", "Ver lo que vence en el mes", "GET", "api/panel/vencimientos", "admin_empresa", "responsable_sst"),
 
         // HU-045/HU-100/HU-023: archivos (D14) — la autorización fina la aplica el servicio.
         Empresa("archivo.tarea.subir", "Subir evidencia a una tarea", "POST", "api/plan-trabajo/tareas/{id}/archivos",

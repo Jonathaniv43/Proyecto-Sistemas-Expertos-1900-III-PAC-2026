@@ -1,4 +1,4 @@
-/** GET y PATCH /api/empresas/perfil (HU-026). */
+/** GET y PATCH /api/empresas/perfil (HU-026, con la comisión de HU-028). */
 export interface PerfilEmpresa {
   empresaId: string
   razonSocial: string
@@ -13,6 +13,18 @@ export interface PerfilEmpresa {
   estado: 'activa' | 'suspendida' | 'inactiva'
   /** true si ya tiene rubro y número de trabajadores. */
   perfilCompleto: boolean
+  /** HU-028: calculada por el servidor con `trabajadoresPermanentes`; no se guarda. */
+  comision: Comision
+}
+
+/**
+ * Composición de la comisión (HU-028, RN-32). Todo es null si falta el número de trabajadores;
+ * con menos de 10, `obligatoria` es false y los conteos son 0.
+ */
+export interface Comision {
+  obligatoria: boolean | null
+  representantesPorParte: number | null
+  suplentesPorParte: number | null
 }
 
 /**

@@ -1,4 +1,4 @@
-export type RecursoArchivo = 'tarea' | 'accidente' | 'documento' | 'vinculo'
+export type RecursoArchivo = 'tarea' | 'accidente' | 'documento' | 'vinculo' | 'empresa'
 
 export interface TipoPermitido {
   codigo: string

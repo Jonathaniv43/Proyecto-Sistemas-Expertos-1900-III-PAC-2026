@@ -5,6 +5,7 @@ import type {
   DocumentoVigente,
   DocumentoVigenteResumen,
   GenerarDocumentoRequest,
+  ImpresionDocumentosVigentes,
   PlantillaDisponible,
   VersionResumen,
 } from '../types/documentos'
@@ -58,3 +59,7 @@ export const listarVigentes = (signal: AbortSignal, buscar: string) =>
 /** La versión vigente de un documento (HU-074). 404 si no existe o solo tiene un borrador. */
 export const obtenerVigente = (signal: AbortSignal, id: string) =>
   api.get<DocumentoVigente>(`/documentos/vigentes/${id}`, { signal }).then((r) => r.data)
+
+/** Todas las versiones vigentes con los datos de la empresa, para imprimirlas juntas (HU-076). Admin y Responsable SST. */
+export const obtenerImpresionVigentes = (signal: AbortSignal) =>
+  api.get<ImpresionDocumentosVigentes>('/documentos/vigentes/impresion', { signal }).then((r) => r.data)

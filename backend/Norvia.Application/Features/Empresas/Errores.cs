@@ -30,6 +30,11 @@ public static class Errores
         "No se encontró una empresa activa con ese RTN.",
         TipoError.NoEncontrado);
 
+    public static readonly Error TipoLogoInvalido = new(
+        "empresas.tipo_logo_invalido",
+        "El tipo de logo debe ser logo_claro o logo_oscuro.",
+        TipoError.Validacion);
+
     public static readonly Error CuentaNoDisponible = new(
         "empresas.cuenta_no_disponible",
         "La cuenta no puede registrar empresas en este momento.",

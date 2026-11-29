@@ -7,8 +7,16 @@ import { etiquetaRol } from '@/shared/sesion'
 import { MenuCuenta } from './MenuCuenta'
 import { MenuNavegacion } from './MenuNavegacion'
 
+/** Logo de la empresa (HU-121): reemplaza "Norvia" en el menú y el nombre en la barra de celular. */
+export interface LogoLayout {
+  url: string
+  /** Si la URL prefirmada venció, se pide de nuevo. */
+  onError?: () => void
+}
+
 interface LayoutSesionProps {
   usuario: UsuarioSesion
+  logo?: LogoLayout | null
   /** Junto a la empresa: la campana de notificaciones (HU-117). La pone app/, porque shared/ no importa features. */
   acciones?: ReactNode
   children: ReactNode
@@ -24,7 +32,7 @@ const lugarDe = (usuario: UsuarioSesion) =>
  * - Escritorio (≥1024px): menú lateral fijo con la identidad arriba y la cuenta abajo.
  * - Celular y tablet: barra superior (menú, empresa y campana) y el mismo menú en un panel lateral.
  */
-export function LayoutSesion({ usuario, acciones, children }: LayoutSesionProps) {
+export function LayoutSesion({ usuario, logo, acciones, children }: LayoutSesionProps) {
   const escritorio = useEsEscritorio()
   const [panelAbierto, setPanelAbierto] = useState(false)
   const grupos = menuDe(usuario.rol)
@@ -34,7 +42,11 @@ export function LayoutSesion({ usuario, acciones, children }: LayoutSesionProps)
   const identidad = (extra: ReactNode) => (
     <div className="menu-identidad">
       <div className="grid min-w-0">
-        <span className="text-xs text-text-secondary">Norvia</span>
+        {logo ? (
+          <img className="menu-identidad-logo" src={logo.url} alt={lugar} onError={logo.onError} />
+        ) : (
+          <span className="text-xs text-text-secondary">Norvia</span>
+        )}
         <span className="menu-identidad-lugar" title={lugar}>
           {lugar}
         </span>
@@ -66,9 +78,13 @@ export function LayoutSesion({ usuario, acciones, children }: LayoutSesionProps)
               <Menu aria-hidden size={20} strokeWidth={1.5} />
             </button>
             <div className="grid min-w-0 flex-1">
-              <span className="truncate font-semibold" title={lugar}>
-                {lugar}
-              </span>
+              {logo ? (
+                <img className="barra-superior-logo" src={logo.url} alt={lugar} title={lugar} onError={logo.onError} />
+              ) : (
+                <span className="truncate font-semibold" title={lugar}>
+                  {lugar}
+                </span>
+              )}
               <span className="text-xs text-text-secondary">{rol}</span>
             </div>
             {acciones}

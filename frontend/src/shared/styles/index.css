@@ -757,6 +757,27 @@
     background: var(--color-bg-subtle);
   }
 
+  /* Fila que lleva a su detalle (panel, HU-089): el link de la fila la cubre entera. */
+  .tabla tr.fila-enlace {
+    position: relative;
+    cursor: pointer;
+  }
+
+  .tabla tr.fila-enlace .enlace-fila::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .tabla tr.fila-enlace:has(.enlace-fila:focus-visible) {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: -2px;
+  }
+
+  .tabla tr.fila-enlace .enlace-fila:focus-visible {
+    outline: none;
+  }
+
   @keyframes girar {
     to {
       transform: rotate(360deg);
@@ -771,8 +792,9 @@
 }
 
 /*
- * Documento vigente (HU-074) y matriz de riesgos (HU-075): "Descargar PDF" abre la impresión del navegador.
- * Se imprime solo el área imprimible correspondiente, sin barra de la app ni botones de navegación.
+ * Documento vigente (HU-074), matriz de riesgos (HU-075) y políticas vigentes juntas (HU-076): "Descargar PDF" abre la
+ * impresión del navegador. Se imprime solo el área imprimible correspondiente, sin barra de la app ni botones de
+ * navegación. En HU-076, la portada y cada documento empiezan en una página nueva.
  */
 @page matriz {
   size: landscape;
@@ -781,7 +803,8 @@
 
 @media print {
   body:has(.documento-imprimible) *,
-  body:has(.matriz-imprimible) * {
+  body:has(.matriz-imprimible) *,
+  body:has(.vigentes-imprimibles) * {
     visibility: hidden;
   }
 
@@ -789,12 +812,15 @@
   body:has(.documento-imprimible) .documento-imprimible,
   body:has(.documento-imprimible) .documento-imprimible *,
   body:has(.matriz-imprimible) .matriz-imprimible,
-  body:has(.matriz-imprimible) .matriz-imprimible * {
+  body:has(.matriz-imprimible) .matriz-imprimible *,
+  body:has(.vigentes-imprimibles) .vigentes-imprimibles,
+  body:has(.vigentes-imprimibles) .vigentes-imprimibles * {
     visibility: visible;
   }
 
   .documento-imprimible,
-  .matriz-imprimible {
+  .matriz-imprimible,
+  .vigentes-imprimibles {
     position: absolute;
     inset: 0 auto auto 0;
     width: 100%;
@@ -805,13 +831,24 @@
   }
 
   .documento-imprimible .no-imprimir,
-  .matriz-imprimible .no-imprimir {
+  .matriz-imprimible .no-imprimir,
+  .vigentes-imprimibles .no-imprimir {
     display: none;
   }
 
-  .documento-imprimible article {
+  .documento-imprimible article,
+  .vigentes-imprimibles .pagina-impresion {
     border: 0;
     padding: 0;
+  }
+
+  /* Sin el espacio de la cuadrícula: el salto de página ya separa la portada y los documentos. */
+  .vigentes-imprimibles {
+    display: block;
+  }
+
+  .vigentes-imprimibles .pagina-impresion + .pagina-impresion {
+    break-before: page;
   }
 
   .matriz-imprimible .tabla-contenedor {
@@ -900,6 +937,153 @@
     gap: var(--space-2);
     padding: var(--space-4);
     border-bottom: var(--border-width) solid var(--color-border-default);
+  }
+
+  /*
+   * HU-121: vista previa de la marca (design-system.md § Pantalla de configuración). Tiene su propio modo (Claro u
+   * Oscuro, en data-modo) y su propia escala (variables --color-brand-* en su style). Las semánticas que dependen de la
+   * marca se vuelven a declarar aquí para que tomen la escala de la vista previa y no la de <html>.
+   */
+  .vista-marca {
+    --color-bg-selected: var(--color-brand-50);
+    --color-text-link: var(--color-brand-600);
+    --color-text-link-hover: var(--color-brand-700);
+    --color-text-selected: var(--color-brand-700);
+    --color-focus-ring: var(--color-brand-500);
+    --color-focus-halo: var(--color-brand-100);
+    --color-action-primary: var(--color-brand-600);
+    --color-action-primary-hover: var(--color-brand-700);
+    --color-action-primary-pressed: var(--color-brand-800);
+    --color-text-on-brand: var(--color-white);
+    --color-bg-canvas: var(--color-neutral-50);
+    --color-bg-surface: var(--color-white);
+    --color-bg-subtle: var(--color-neutral-100);
+    --color-text-primary: var(--color-neutral-900);
+    --color-text-secondary: var(--color-neutral-600);
+    --color-text-tertiary: var(--color-neutral-500);
+    --color-border-default: var(--color-neutral-200);
+    --color-border-strong: var(--color-neutral-300);
+    --color-border-input: var(--color-neutral-500);
+    --color-info-bg: #EFF6FF;
+    --color-info-border: #BFDBFE;
+    --color-info-text: #1E40AF;
+    --color-info-icon: #2563EB;
+    --color-success-bg: #F0FDF4;
+    --color-success-border: #BBF7D0;
+    --color-success-text: #166534;
+
+    display: grid;
+    overflow: hidden;
+    grid-template-columns: minmax(0, 1fr);
+    border: var(--border-width) solid var(--color-border-default);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg-canvas);
+    color: var(--color-text-primary);
+    color-scheme: light;
+  }
+
+  .vista-marca[data-modo="oscuro"] {
+    --color-bg-selected: var(--color-brand-900);
+    --color-text-link: var(--color-brand-300);
+    --color-text-link-hover: var(--color-brand-200);
+    --color-text-selected: var(--color-brand-200);
+    --color-focus-ring: var(--color-brand-400);
+    --color-focus-halo: var(--color-brand-900);
+    --color-bg-canvas: var(--color-neutral-950);
+    --color-bg-surface: var(--color-neutral-900);
+    --color-bg-subtle: var(--color-neutral-800);
+    --color-text-primary: var(--color-neutral-50);
+    --color-text-secondary: var(--color-neutral-400);
+    --color-text-tertiary: var(--color-neutral-500);
+    --color-border-default: var(--color-neutral-800);
+    --color-border-strong: var(--color-neutral-700);
+    --color-info-bg: #172554;
+    --color-info-border: #1E3A8A;
+    --color-info-text: #BFDBFE;
+    --color-info-icon: #60A5FA;
+    --color-success-bg: #052E16;
+    --color-success-border: #14532D;
+    --color-success-text: #BBF7D0;
+    color-scheme: dark;
+  }
+
+  .vista-marca-menu {
+    border-bottom: var(--border-width) solid var(--color-border-default);
+  }
+
+  @media (min-width: 480px) {
+    .vista-marca {
+      grid-template-columns: 180px minmax(0, 1fr);
+    }
+
+    .vista-marca-menu {
+      border-right: var(--border-width) solid var(--color-border-default);
+      border-bottom: 0;
+    }
+  }
+
+  /* El input de color va oculto encima de la muestra: el foco se ve en la muestra. */
+  .muestra-campo-color:has(input:focus-visible) {
+    outline: var(--focus-ring-width) solid var(--color-focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  /* Lienzo del logo en la pantalla Color y logo: fondo real (blanco o neutral-900) y el logo a 32 px de alto. */
+  .lienzo-logo {
+    display: grid;
+    place-items: center;
+    height: 120px;
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--color-neutral-200);
+    border-radius: var(--radius-md);
+    background: var(--color-white);
+    color: var(--color-neutral-500);
+  }
+
+  .lienzo-logo[data-fondo="oscuro"] {
+    height: 96px;
+    border-color: var(--color-neutral-700);
+    background: var(--color-neutral-900);
+    color: var(--color-neutral-400);
+  }
+
+  .lienzo-logo img {
+    max-width: 100%;
+    max-height: var(--space-8);
+    object-fit: contain;
+  }
+
+  /* Muestra de color: cuadro de 16 px (botones de colores sugeridos) o de 44 px (campo de color). */
+  .muestra-color {
+    display: inline-block;
+    flex: none;
+    width: var(--space-4);
+    height: var(--space-4);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+  }
+
+  /* HU-121: el logo de la empresa reemplaza "Norvia" (hasta 32 px de alto y 160 px de ancho, alineado a la izquierda). */
+  .menu-identidad-logo {
+    display: block;
+    width: auto;
+    max-width: 160px;
+    height: auto;
+    max-height: var(--space-8);
+    margin-bottom: var(--space-1);
+    object-fit: contain;
+    object-position: left center;
+  }
+
+  /* En la barra de celular, en lugar del nombre: 24 px de alto, hasta 120 px de ancho. */
+  .barra-superior-logo {
+    display: block;
+    width: auto;
+    max-width: 120px;
+    height: auto;
+    max-height: var(--space-6);
+    object-fit: contain;
+    object-position: left center;
   }
 
   .menu-identidad-lugar {

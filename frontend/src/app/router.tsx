@@ -5,10 +5,12 @@ import { LoginPlataformaPage } from '@/features/auth/pages/LoginPlataformaPage'
 import { RestablecerContrasenaPage } from '@/features/auth/pages/RestablecerContrasenaPage'
 import { SolicitarCambioContrasenaPage } from '@/features/auth/pages/SolicitarCambioContrasenaPage'
 import { VerificarCuentaPage } from '@/features/auth/pages/VerificarCuentaPage'
+import { ColorLogoPage } from '@/features/empresas/pages/ColorLogoPage'
 import { PerfilEmpresaPage } from '@/features/empresas/pages/PerfilEmpresaPage'
 import { EmpresasRegistradasPage } from '@/features/empresas/pages/EmpresasRegistradasPage'
 import { RegistroEmpresaPage } from '@/features/empresas/pages/RegistroEmpresaPage'
 import { InicioPage } from '@/features/inicio/pages/InicioPage'
+import { PanelPage } from '@/features/panel/pages/PanelPage'
 import { CompararEncuestasPage } from '@/features/encuestas/pages/CompararEncuestasPage'
 import { EncuestaPage } from '@/features/encuestas/pages/EncuestaPage'
 import { EncuestasPage } from '@/features/encuestas/pages/EncuestasPage'
@@ -34,6 +36,7 @@ import { DocumentosVigentesPage } from '@/features/documentos/pages/DocumentosVi
 import { AuditoriaPage } from '@/features/auditoria/pages/AuditoriaPage'
 import { EditarBorradorPage } from '@/features/documentos/pages/EditarBorradorPage'
 import { GenerarDocumentoPage } from '@/features/documentos/pages/GenerarDocumentoPage'
+import { ImprimirVigentesPage } from '@/features/documentos/pages/ImprimirVigentesPage'
 import { VersionDocumentoPage } from '@/features/documentos/pages/VersionDocumentoPage'
 import { EstadisticasEventosPage } from '@/features/eventos/pages/EstadisticasEventosPage'
 import { EventoPage } from '@/features/eventos/pages/EventoPage'
@@ -113,6 +116,8 @@ export const router = createBrowserRouter([
               { path: 'personas/nueva', element: <AgregarPersonaPage /> },
               { path: 'personas/encuestados', element: <AgregarEncuestadosPage /> },
               { path: 'personas/:id', element: <MiFichaPage /> },
+              // HU-121: color y logo de la empresa (nivel 2 del perfil).
+              { path: 'empresa/apariencia', element: <ColorLogoPage /> },
             ],
           },
           {
@@ -164,6 +169,7 @@ export const router = createBrowserRouter([
             element: <RequiereRol roles={ROLES_GESTION} />,
             children: [
               { path: 'empresa', element: <PerfilEmpresaPage /> },
+              { path: 'panel', element: <PanelPage /> },
               { path: 'riesgos', element: <RiesgosPage /> },
               { path: 'riesgos/nuevo', element: <NuevoRiesgoPage /> },
               { path: 'riesgos/imprimir', element: <ImprimirMatrizPage /> },
@@ -182,6 +188,8 @@ export const router = createBrowserRouter([
               { path: 'encuestas/:id/resultados', element: <ResultadosEncuestaPage /> },
               // HU-070 y HU-073: políticas, procedimientos y sus versiones; el admin consulta.
               { path: 'documentos', element: <DocumentosEmpresaPage /> },
+              // HU-076: las vigentes juntas para imprimir; admin y Responsable SST.
+              { path: 'documentos/imprimir', element: <ImprimirVigentesPage /> },
               { path: 'documentos/:id', element: <DocumentoEmpresaPage /> },
               // HU-099: registro inalterable de acciones; solo gestión.
               { path: 'auditoria', element: <AuditoriaPage /> },

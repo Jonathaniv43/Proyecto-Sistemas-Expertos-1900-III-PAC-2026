@@ -101,6 +101,7 @@ public class NorviaDbContext(DbContextOptions<NorviaDbContext> options, ITenantA
     public DbSet<ArchivoAccidente> ArchivoAccidente => Set<ArchivoAccidente>();
     public DbSet<ArchivoDocumento> ArchivoDocumento => Set<ArchivoDocumento>();
     public DbSet<ArchivoVinculo> ArchivoVinculo => Set<ArchivoVinculo>();
+    public DbSet<ArchivoEmpresa> ArchivoEmpresa => Set<ArchivoEmpresa>();
 
     // Auditoría (HU-099)
     public DbSet<RegistroAuditoria> RegistroAuditoria => Set<RegistroAuditoria>();

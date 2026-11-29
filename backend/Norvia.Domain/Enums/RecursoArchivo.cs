@@ -7,4 +7,6 @@ public enum RecursoArchivo
     Accidente,
     Documento,
     Vinculo,
+    /// <summary>La propia empresa: su logo (D31, HU-121).</summary>
+    Empresa,
 }
