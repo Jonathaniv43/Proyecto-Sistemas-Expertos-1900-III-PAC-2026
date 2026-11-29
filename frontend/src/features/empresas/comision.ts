@@ -1,7 +1,7 @@
 import type { Comision } from './types/perfil'
 
 /**
- * HU-028 (RN-32): espejo de `ComposicionComision` del backend (tabla del art. 14). Solo sirve para
+ * HU-028 (RN-32): espejo de `Empresa.RepresentantesComision` del backend (tabla del art. 14). Solo sirve para
  * actualizar el bloque mientras se escribe; al guardar se muestra lo que devuelve el servidor.
  * Si cambia la tabla, se cambian los dos lados en el mismo PR (16-arquitectura §9, punto 7).
  */

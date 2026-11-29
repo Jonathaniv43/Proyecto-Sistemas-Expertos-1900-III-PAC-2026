@@ -211,11 +211,11 @@ export function TarjetaDocumentos({ documentos }: { documentos: Panel['documento
   )
 }
 
-/** Skeleton de las cuatro cards, con su forma y su lugar en la grilla. */
-export function CargandoTarjetas() {
+/** Skeleton de las cards de cifras pedidas, con su forma y su lugar en la grilla. */
+export function CargandoTarjetas({ cards }: { cards: (keyof typeof COLUMNAS)[] }) {
   return (
     <>
-      {(Object.keys(COLUMNAS) as (keyof typeof COLUMNAS)[]).map((c) => (
+      {cards.map((c) => (
         <div
           key={c}
           aria-hidden
