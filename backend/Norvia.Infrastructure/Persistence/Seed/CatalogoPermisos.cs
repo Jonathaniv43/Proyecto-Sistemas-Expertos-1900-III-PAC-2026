@@ -179,6 +179,8 @@ public static class CatalogoPermisos
 
         // HU-087: panel de avance, solo cifras calculadas al pedirlas (RN-52).
         Empresa("panel.ver", "Ver el panel de avance", "GET", "api/panel", "admin_empresa", "responsable_sst"),
+        // HU-089: lo que vence en el mes y los recordatorios del reglamento (arts. 24 y 25.o).
+        Empresa("panel.vencimientos", "Ver lo que vence en el mes", "GET", "api/panel/vencimientos", "admin_empresa", "responsable_sst"),
 
         // HU-045/HU-100/HU-023: archivos (D14) — la autorización fina la aplica el servicio.
         Empresa("archivo.tarea.subir", "Subir evidencia a una tarea", "POST", "api/plan-trabajo/tareas/{id}/archivos",

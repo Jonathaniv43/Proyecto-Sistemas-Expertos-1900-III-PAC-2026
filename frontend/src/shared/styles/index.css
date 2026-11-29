@@ -757,6 +757,27 @@
     background: var(--color-bg-subtle);
   }
 
+  /* Fila que lleva a su detalle (panel, HU-089): el link de la fila la cubre entera. */
+  .tabla tr.fila-enlace {
+    position: relative;
+    cursor: pointer;
+  }
+
+  .tabla tr.fila-enlace .enlace-fila::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .tabla tr.fila-enlace:has(.enlace-fila:focus-visible) {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: -2px;
+  }
+
+  .tabla tr.fila-enlace .enlace-fila:focus-visible {
+    outline: none;
+  }
+
   @keyframes girar {
     to {
       transform: rotate(360deg);

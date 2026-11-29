@@ -2089,6 +2089,9 @@ namespace Norvia.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("EmpresaId", "CreadaPorId");
 
+                    b.HasIndex("EmpresaId", "FechaLimite")
+                        .HasFilter("\"Estado\" IN ('pendiente', 'en_progreso')");
+
                     b.HasIndex("EmpresaId", "ResponsableId");
 
                     b.HasIndex("EmpresaId", "RiesgoEmpresaId");

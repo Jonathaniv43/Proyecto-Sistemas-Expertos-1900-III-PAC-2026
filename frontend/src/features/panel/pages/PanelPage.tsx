@@ -8,6 +8,7 @@ import { usePeticion } from '@/shared/hooks/usePeticion'
 import { useSesion } from '@/shared/sesion'
 import { obtenerPanel } from '../api/panel'
 import { CargandoTarjetas, TarjetaDocumentos, TarjetaEventos, TarjetaPlan, TarjetaRiesgos } from '../components/Tarjetas'
+import { TarjetaVencimientos } from '../components/TarjetaVencimientos'
 import type { Panel } from '../types/panel'
 
 /** "28 de noviembre de 2026, 10:15 a. m.", en hora de Honduras. */
@@ -29,7 +30,8 @@ const sinNingunDato = ({ riesgos, plan, eventos, documentos }: Panel) =>
  * calculan al abrirlo y no muestran datos personales.
  *
  * La grilla tiene 12 columnas desde 768 px: Riesgos (6) y Plan (6), Vence este mes (12, HU-089), y Eventos (8) y
- * Documentos (4). Vence este mes es otra fuente: si las cifras fallan, se sigue viendo.
+ * Documentos (4). Vence este mes (HU-089) es otra fuente, con su propia carga y su propio error: si las cifras fallan,
+ * se sigue viendo, y al revés. En la empresa sin ningún dato solo aparece si el mes en curso tiene recordatorios.
  */
 export function PanelPage() {
   const sesion = useSesion()
@@ -41,21 +43,25 @@ export function PanelPage() {
   const empresa = sesion.estado === 'activa' ? (sesion.usuario.empresa?.razonSocial ?? 'la empresa') : 'la empresa'
   const lugar = empresa.endsWith('.') ? empresa.slice(0, -1) : empresa
 
-  let contenido
+  // Vence este mes va entre las cifras: Riesgos y Plan arriba, Eventos y Documentos abajo.
+  let antes, despues
+  let vencimientos = <TarjetaVencimientos />
   if (error && !datos)
-    contenido = (
+    antes = (
       <section role="alert" className="flex flex-col items-center gap-2 rounded-lg border border-border-default bg-bg-surface px-4 py-12 text-center md:col-span-12">
         <CircleAlert aria-hidden size={32} strokeWidth={1.5} className="text-error-icon" />
         <h2 className="text-md font-semibold">No se pudieron cargar las cifras del panel</h2>
-        <p className="text-text-secondary">Revisa tu conexión e inténtalo de nuevo.</p>
+        <p className="text-text-secondary">Revisa tu conexión e inténtalo de nuevo. Lo que vence en el mes se carga aparte.</p>
         <Boton variante="secundario" cargando={cargando} textoCargando="Reintentando…" onClick={() => void ejecutar()}>
           Reintentar
         </Boton>
       </section>
     )
-  else if (!datos) contenido = cargandoVisible ? <CargandoTarjetas /> : null
-  else if (sinNingunDato(datos))
-    contenido = (
+  else if (!datos) {
+    antes = cargandoVisible && <CargandoTarjetas cards={['riesgos', 'plan']} />
+    despues = cargandoVisible && <CargandoTarjetas cards={['eventos', 'documentos']} />
+  } else if (sinNingunDato(datos)) {
+    antes = (
       <section className="flex flex-col items-center gap-2 rounded-lg border border-border-default bg-bg-surface px-4 py-16 text-center md:col-span-12">
         <Gauge aria-hidden size={32} strokeWidth={1.5} className="text-text-tertiary" />
         <h2 className="text-md font-semibold">Todavía no hay datos para el panel</h2>
@@ -67,16 +73,21 @@ export function PanelPage() {
         </Link>
       </section>
     )
-  else
-    contenido = (
+    vencimientos = <TarjetaVencimientos soloConRecordatorios />
+  } else {
+    antes = (
       <>
         <TarjetaRiesgos riesgos={datos.riesgos} />
         <TarjetaPlan plan={datos.plan} />
-        {/* HU-089: "Vence este mes" va aquí, a todo el ancho (md:col-span-12). */}
+      </>
+    )
+    despues = (
+      <>
         <TarjetaEventos eventos={datos.eventos} />
         <TarjetaDocumentos documentos={datos.documentos} />
       </>
     )
+  }
 
   return (
     <div className="grid w-full max-w-layout grid-cols-1 gap-8">
@@ -86,8 +97,14 @@ export function PanelPage() {
           Cómo va la seguridad y salud en {lugar}.{datos && ` Cifras al ${fechaHoraLarga(datos.generadoEn)}.`}
         </p>
       </header>
-      <div aria-busy={cargando} className="grid grid-cols-1 gap-6 md:grid-cols-12">
-        {contenido}
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
+        <div aria-busy={cargando} className="contents">
+          {antes}
+        </div>
+        {vencimientos}
+        <div aria-busy={cargando} className="contents">
+          {despues}
+        </div>
       </div>
     </div>
   )

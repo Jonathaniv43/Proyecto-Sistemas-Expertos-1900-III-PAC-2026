@@ -57,5 +57,8 @@ public class TareaConfiguration : IEntityTypeConfiguration<Tarea>
 
         // Plan de la empresa por estado y prioridad.
         b.HasIndex(t => new { t.EmpresaId, t.Estado, t.Prioridad });
+        // Tareas vencidas y lo que vence en el mes (HU-089), solo de las abiertas (12-modelo-datos §7).
+        b.HasIndex(t => new { t.EmpresaId, t.FechaLimite })
+            .HasFilter("\"Estado\" IN ('pendiente', 'en_progreso')");
     }
 }
