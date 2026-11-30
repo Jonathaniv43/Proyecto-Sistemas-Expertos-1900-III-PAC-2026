@@ -37,6 +37,10 @@ public static class AccionesAuditoria
 
     // M2 — Empresa
     public const string EmpresaPerfilActualizado = "empresa_perfil_actualizado";
+    public const string EmpresaColorActualizado = "empresa_color_actualizado";       // HU-121
+    public const string EmpresaLogoSubido = "empresa_logo_subido";                   // HU-121
+    public const string EmpresaLogoQuitado = "empresa_logo_quitado";                 // HU-121
+    public const string EmpresaMarcaRestablecida = "empresa_marca_restablecida";     // HU-121
 
     // M3 — Encuestas (excluye respuestas anónimas por RN-72)
     public const string EncuestaCreada = "encuesta_creada";

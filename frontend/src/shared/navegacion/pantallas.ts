@@ -38,6 +38,9 @@ export const PANTALLAS: readonly Pantalla[] = [
   { patron: '/documentos-vigentes/:id', nombre: 'Documento vigente', volver: 'Volver al documento' },
   { patron: '/eventos/reportar', nombre: 'Reportar un evento', volver: 'Volver a reportar un evento' },
 
+  // Vista de conjunto del admin y del Responsable SST (HU-087)
+  { patron: '/panel', nombre: 'Panel de avance', volver: 'Volver al panel de avance' },
+
   // Gestión SST
   { patron: '/encuestas', nombre: 'Encuestas', volver: 'Volver a encuestas' },
   { patron: '/encuestas/nueva', nombre: 'Nueva encuesta', volver: 'Volver a nueva encuesta' },
@@ -57,6 +60,7 @@ export const PANTALLAS: readonly Pantalla[] = [
   { patron: '/eventos/:id', nombre: 'Evento', volver: 'Volver al evento' },
   { patron: '/documentos', nombre: 'Documentos', volver: 'Volver a documentos' },
   { patron: '/documentos/generar', nombre: 'Generar documento' },
+  { patron: '/documentos/imprimir', nombre: 'Imprimir las vigentes', volver: 'Volver a imprimir las vigentes' },
   { patron: '/documentos/:id', nombre: 'Documento', volver: 'Volver al documento' },
   // Tras guardar el borrador se vuelve al documento y "Volver" lleva a la lista, no al editor (§ Editor de documento).
   { patron: '/documentos/:id/editar', nombre: 'Editar borrador' },
@@ -68,6 +72,7 @@ export const PANTALLAS: readonly Pantalla[] = [
   { patron: '/personas/encuestados', nombre: 'Agregar encuestados', volver: 'Volver a agregar encuestados' },
   { patron: '/personas/:id', nombre: 'Persona', volver: 'Volver a la persona' },
   { patron: '/empresa', nombre: 'Perfil de la empresa', volver: 'Volver al perfil de la empresa' },
+  { patron: '/empresa/apariencia', nombre: 'Color y logo', volver: 'Volver a color y logo' },
   { patron: '/auditoria', nombre: 'Auditoría', volver: 'Volver a auditoría' },
 
   // Plataforma

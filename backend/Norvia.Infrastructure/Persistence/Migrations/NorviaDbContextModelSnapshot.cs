@@ -809,6 +809,19 @@ namespace Norvia.Infrastructure.Persistence.Migrations
                     b.ToTable("ArchivoDocumento");
                 });
 
+            modelBuilder.Entity("Norvia.Domain.Entities.Archivos.ArchivoEmpresa", b =>
+                {
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ArchivoId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("EmpresaId", "ArchivoId");
+
+                    b.ToTable("ArchivoEmpresa");
+                });
+
             modelBuilder.Entity("Norvia.Domain.Entities.Archivos.ArchivoTarea", b =>
                 {
                     b.Property<Guid>("EmpresaId")
@@ -1283,7 +1296,7 @@ namespace Norvia.Infrastructure.Persistence.Migrations
 
                     b.ToTable("TipoArchivo", t =>
                         {
-                            t.HasCheckConstraint("CK_TipoArchivoCatalogo_Recurso", "\"Recurso\" IN ('tarea', 'accidente', 'documento', 'vinculo')");
+                            t.HasCheckConstraint("CK_TipoArchivoCatalogo_Recurso", "\"Recurso\" IN ('tarea', 'accidente', 'documento', 'vinculo', 'empresa')");
                         });
                 });
 
@@ -1468,6 +1481,11 @@ namespace Norvia.Infrastructure.Persistence.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
 
+                    b.Property<string>("ColorMarca")
+                        .HasMaxLength(7)
+                        .HasColumnType("character(7)")
+                        .IsFixedLength();
+
                     b.Property<DateTime>("CreadaEn")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -1511,6 +1529,8 @@ namespace Norvia.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Empresa", t =>
                         {
+                            t.HasCheckConstraint("CK_Empresa_ColorMarca", "\"ColorMarca\" ~ '^#[0-9A-F]{6}$'");
+
                             t.HasCheckConstraint("CK_Empresa_Estado", "\"Estado\" IN ('activa', 'suspendida', 'inactiva')");
 
                             t.HasCheckConstraint("CK_Empresa_RTN", "\"RTN\" ~ '^[0-9]{14}$'");
@@ -2089,6 +2109,9 @@ namespace Norvia.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("EmpresaId", "CreadaPorId");
 
+                    b.HasIndex("EmpresaId", "FechaLimite")
+                        .HasFilter("\"Estado\" IN ('pendiente', 'en_progreso')");
+
                     b.HasIndex("EmpresaId", "ResponsableId");
 
                     b.HasIndex("EmpresaId", "RiesgoEmpresaId");
@@ -2582,6 +2605,26 @@ namespace Norvia.Infrastructure.Persistence.Migrations
                     b.Navigation("Archivo");
 
                     b.Navigation("Documento");
+                });
+
+            modelBuilder.Entity("Norvia.Domain.Entities.Archivos.ArchivoEmpresa", b =>
+                {
+                    b.HasOne("Norvia.Domain.Entities.Empresas.Empresa", "Empresa")
+                        .WithMany()
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Norvia.Domain.Entities.Archivos.Archivo", "Archivo")
+                        .WithMany()
+                        .HasForeignKey("EmpresaId", "ArchivoId")
+                        .HasPrincipalKey("EmpresaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Archivo");
+
+                    b.Navigation("Empresa");
                 });
 
             modelBuilder.Entity("Norvia.Domain.Entities.Archivos.ArchivoTarea", b =>

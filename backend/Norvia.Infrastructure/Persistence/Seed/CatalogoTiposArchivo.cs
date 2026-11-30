@@ -56,5 +56,18 @@ public static class CatalogoTiposArchivo
             MimesImagen,
             2,
             1),
+        // D31, HU-121: logos de la empresa. Sin SVG, porque puede llevar código.
+        (TipoArchivoCatalogo.CodigoLogoClaro,
+            "Logo para fondo claro",
+            RecursoArchivo.Empresa,
+            ["image/png", "image/jpeg", "image/webp"],
+            1,
+            1),
+        (TipoArchivoCatalogo.CodigoLogoOscuro,
+            "Logo para fondo oscuro",
+            RecursoArchivo.Empresa,
+            ["image/png", "image/jpeg", "image/webp"],
+            1,
+            1),
     ];
 }
