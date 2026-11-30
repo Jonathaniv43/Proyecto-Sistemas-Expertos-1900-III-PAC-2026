@@ -134,9 +134,12 @@
   --text-xl--line-height: 32px;
   --text-2xl: var(--font-size-2xl);
   --text-2xl--line-height: 36px;
-  /* Portada (solo el título de la landing, design-system.md § Landing): 40/48. */
+  /* 40/48: Portada en tablet y títulos de sección de la landing (design-system.md § Landing). */
   --text-3xl: var(--font-size-3xl);
   --text-3xl--line-height: 48px;
+  /* Portada grande (solo el título de la landing desde 1024 px, 30-11-2026): 56/64. */
+  --text-4xl: var(--font-size-4xl);
+  --text-4xl--line-height: 64px;
 
   /* --- Espaciado: solo los pasos del DS (p-1, gap-4, mt-8…) --- */
   --spacing-1: var(--space-1);
@@ -180,6 +183,7 @@
   --font-size-xl: 24px;
   --font-size-2xl: 30px;
   --font-size-3xl: 40px;
+  --font-size-4xl: 56px;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -211,6 +215,15 @@
   --border-width: 1px;
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
+
+  /* Landing (design-system.md § Landing, 30-11-2026): material comercial, la única pantalla donde la marca puede
+     usarse en superficies que no son acciones. No se usan fuera de features/landing. */
+  --color-landing-marco: var(--color-brand-900);
+  --color-landing-acento: var(--color-brand-300);
+  --color-landing-halo: var(--color-brand-50);
+  --color-landing-trazo: var(--color-brand-500);
+  --ease-landing: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-landing-suave: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* =====================================================================
@@ -239,6 +252,9 @@
   --color-focus-ring: var(--color-brand-400);
   --color-focus-halo: var(--color-brand-900);
   --color-overlay: rgba(0, 0, 0, 0.6);
+  --color-landing-marco: var(--color-brand-950);
+  --color-landing-halo: var(--color-brand-950);
+  --color-landing-trazo: var(--color-brand-400);
 
   --color-info-bg: #172554;
   --color-info-border: #1E3A8A;
