@@ -27,6 +27,7 @@ docs/
 .env
 .env.*
 !.env.example
+!.env.docker.example
 
 # Certificados y claves privadas
 *.pfx

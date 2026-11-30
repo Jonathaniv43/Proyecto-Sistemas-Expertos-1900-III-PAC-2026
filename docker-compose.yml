@@ -1,0 +1,131 @@
+# Orquestación completa de Norvia en local con un solo comando:
+#   docker compose up --build
+#
+# No requiere crear .env ni servicios externos (todo corre offline con PostgreSQL + MinIO).
+# El compose auxiliar infra/docker-compose.yml se conserva aparte (puerto 5433) para desarrollo desde IDE.
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: norvia-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-SuperSecretPassword123!}
+      POSTGRES_DB: ${POSTGRES_DB:-NorviaDB}
+    ports:
+      - "${DB_PORT:-5434}:5432"
+    volumes:
+      - norvia_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    container_name: norvia-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-norviaadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-NorviaMinio123!}
+      MINIO_API_CORS_ALLOW_ORIGIN: "*"
+      MC_CONFIG_DIR: /tmp/.mc
+      MC_HOST_local: "http://${MINIO_ROOT_USER:-norviaadmin}:${MINIO_ROOT_PASSWORD:-NorviaMinio123!}@127.0.0.1:9000"
+    ports:
+      - "${MINIO_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - norvia_minio:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  minio-init:
+    image: cgr.dev/chainguard/minio:latest
+    container_name: norvia-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    restart: "no"
+    environment:
+      MC_CONFIG_DIR: /tmp/.mc
+      MC_HOST_local: "http://${MINIO_ROOT_USER:-norviaadmin}:${MINIO_ROOT_PASSWORD:-NorviaMinio123!}@minio:9000"
+      MINIO_BUCKET: ${MINIO_BUCKET:-norvia}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - mc mb --ignore-existing "local/$${MINIO_BUCKET}"
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: norvia-api
+    depends_on:
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    environment:
+      ConnectionStrings__PostgresConnection: "Host=db;Port=5432;Database=${POSTGRES_DB:-NorviaDB};Username=${POSTGRES_USER:-admin};Password=${POSTGRES_PASSWORD:-SuperSecretPassword123!}"
+      BaseDatos__MigrarAlIniciar: "true"
+      Jwt__Key: ${JWT_KEY:-norvia-docker-local-jwt-key-minimo-32-caracteres}
+      Jwt__Issuer: ${JWT_ISSUER:-norvia}
+      Jwt__Audience: ${JWT_AUDIENCE:-norvia}
+      Jwt__AccessMinutos: ${JWT_ACCESS_MINUTOS:-15}
+      Jwt__RefreshDias: ${JWT_REFRESH_DIAS:-7}
+      EmpresaId__Key: ${EMPRESA_ID_KEY:-norvia-docker-local-cifrado-empresa-id}
+      Cors__Origenes: ${CORS_ORIGENES:-http://localhost:5173}
+      StaffSeed__Email: ${STAFF_SEED_EMAIL:-admin@norvia.local}
+      StaffSeed__Password: ${STAFF_SEED_PASSWORD:-NorviaAdmin123!}
+      Correo__ApiKeyResend: ${CORREO_API_KEY_RESEND:-re_local_placeholder}
+      Correo__Remitente: ${CORREO_REMITENTE:-noreply@norvia.local}
+      Correo__RemitenteNombre: ${CORREO_REMITENTE_NOMBRE:-Norvia}
+      Correo__UrlBaseFrontend: ${CORREO_URL_BASE_FRONTEND:-http://localhost:5173}
+      Notificaciones__Habilitado: ${NOTIFICACIONES_HABILITADO:-true}
+      Almacenamiento__Endpoint: ${ALMACENAMIENTO_ENDPOINT:-http://minio:9000}
+      Almacenamiento__EndpointPublico: ${ALMACENAMIENTO_ENDPOINT_PUBLICO:-http://localhost:9000}
+      Almacenamiento__AccessKeyId: ${MINIO_ROOT_USER:-norviaadmin}
+      Almacenamiento__SecretAccessKey: ${MINIO_ROOT_PASSWORD:-NorviaMinio123!}
+      Almacenamiento__Region: ${ALMACENAMIENTO_REGION:-us-east-1}
+      Almacenamiento__Bucket: ${MINIO_BUCKET:-norvia}
+      Almacenamiento__MinutosUrlDescarga: ${ALMACENAMIENTO_MINUTOS_URL_DESCARGA:-5}
+      Microsoft__ClientId: ${MICROSOFT_CLIENT_ID:-}
+      Microsoft__ClientSecret: ${MICROSOFT_CLIENT_SECRET:-}
+      Microsoft__Tenant: ${MICROSOFT_TENANT:-common}
+      Microsoft__RedirectUris: ${MICROSOFT_REDIRECT_URI:-http://localhost:5173/auth/microsoft/callback}
+    ports:
+      - "${API_PORT:-5168}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: /api
+        VITE_MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
+        VITE_MICROSOFT_REDIRECT_URI: ${MICROSOFT_REDIRECT_URI:-http://localhost:5173/auth/microsoft/callback}
+        VITE_MICROSOFT_TENANT: ${MICROSOFT_TENANT:-common}
+    container_name: norvia-web
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-5173}:80"
+
+volumes:
+  norvia_pgdata:
+  norvia_minio:
