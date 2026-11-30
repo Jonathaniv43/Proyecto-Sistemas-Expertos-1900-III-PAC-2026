@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { clasesBoton } from '@/shared/components/ui/clases'
+import { irASeccion } from '../utils/irASeccion'
 
 const SECCIONES = [
   { a: '#como-funciona', texto: 'Cómo funciona' },
@@ -11,7 +12,7 @@ const SECCIONES = [
 /**
  * Barra propia de la landing (design-system.md § Landing): "Norvia", enlaces a las secciones de la página, "Iniciar
  * sesión" y "Registrar mi empresa" (la acción principal queda a la vista). Con sesión iniciada, solo "Ir a mi inicio".
- * En celular quedan "Norvia" y "Iniciar sesión". Es la única pantalla pública que no usa la barra de LayoutPublico.
+ * En celular quedan "Norvia" y "Iniciar sesión". Es la única pantalla pública que no usa la barra de LayoutPublico. Los enlaces bajan deslizándose (irASeccion).
  */
 export function BarraLanding({ conSesion }: { conSesion: boolean }) {
   return (
@@ -22,7 +23,7 @@ export function BarraLanding({ conSesion }: { conSesion: boolean }) {
         </Link>
         <nav aria-label="Secciones de la página" className="hidden flex-1 gap-6 lg:flex">
           {SECCIONES.map((s) => (
-            <a key={s.a} href={s.a} className="font-medium text-text-secondary no-underline hover:text-text-primary">
+            <a key={s.a} href={s.a} onClick={irASeccion} className="font-medium text-text-secondary no-underline hover:text-text-primary">
               {s.texto}
             </a>
           ))}
