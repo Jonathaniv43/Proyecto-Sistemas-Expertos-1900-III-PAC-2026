@@ -10,6 +10,7 @@ using Norvia.API.Seguridad;
 using Norvia.Application.Common.Interfaces;
 using Norvia.Application;
 using Norvia.Infrastructure;
+using Norvia.Infrastructure.Data;
 using Norvia.Infrastructure.Persistence.Seed;
 using Scalar.AspNetCore;
 
@@ -55,6 +56,11 @@ app.UseAuthentication();
 app.UseMiddleware<AutorizacionPermisosMiddleware>();
 app.UseAuthorization();
 app.MapControllers();
+app.MapGet("/health", async (NorviaDbContext db, CancellationToken ct) =>
+    await db.Database.CanConnectAsync(ct)
+        ? Results.Ok(new { estado = "saludable" })
+        : Results.Problem(title: "Base de datos no disponible", statusCode: StatusCodes.Status503ServiceUnavailable))
+    .AllowAnonymous();
 
 await app.Services.InicializarBaseDatosAsync();
 app.Run();

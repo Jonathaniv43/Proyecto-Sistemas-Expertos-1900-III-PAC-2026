@@ -3,5 +3,6 @@
 **/.vs/
 **/.vscode/
 **/.cursor/
+**/.idea/
 .env
 .git
