@@ -1,3 +1,11 @@
+using Norvia.Application.Features.Archivos.Common;
+using Norvia.Application.Features.Empresas.ActualizarColorMarca;
+using Norvia.Application.Features.Empresas.ActualizarColorMarca.DTOs;
+using Norvia.Application.Features.Empresas.DesactivarLogoEmpresa;
+using Norvia.Application.Features.Empresas.DesactivarLogoEmpresa.DTOs;
+using Norvia.Application.Features.Empresas.ObtenerMarcaEmpresa;
+using Norvia.Application.Features.Empresas.RestablecerMarcaEmpresa;
+using Norvia.Application.Features.Empresas.SubirLogoEmpresa;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Norvia.API.Extensiones;
@@ -89,6 +97,60 @@ public sealed class EmpresasController : ControllerBase
         [FromServices] ActualizarPerfilEmpresaServicio servicio,
         CancellationToken cancellationToken) =>
         (await servicio.EjecutarAsync(request, cancellationToken)).AHttp(this);
+
+    /// <summary>HU-121: color y logos vigentes de la empresa de la sesión (los cuatro roles de empresa, RN-97).</summary>
+    [HttpGet("marca")]
+    [ProducesResponseType(typeof(MarcaEmpresaResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ObtenerMarca(
+        [FromServices] ObtenerMarcaEmpresaServicio servicio,
+        CancellationToken cancellationToken) =>
+        (await servicio.EjecutarAsync(cancellationToken)).AHttp(this);
+
+    /// <summary>HU-121: guarda el color de marca (#RRGGBB). Solo admin_empresa.</summary>
+    [HttpPut("marca/color")]
+    [ProducesResponseType(typeof(MarcaEmpresaResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ActualizarColorMarca(
+        ActualizarColorMarcaRequestDto request,
+        [FromServices] ActualizarColorMarcaServicio servicio,
+        CancellationToken cancellationToken) =>
+        (await servicio.EjecutarAsync(request, cancellationToken)).AHttp(this);
+
+    /// <summary>HU-121: sube el logo para fondo claro u oscuro (multipart: <c>tipo</c> y <c>archivo</c>). Solo admin_empresa.</summary>
+    [HttpPost("marca/logos")]
+    [Consumes("multipart/form-data")]
+    [ProducesResponseType(typeof(MarcaEmpresaResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> SubirLogo(
+        IFormFile archivo, [FromForm] string tipo,
+        [FromServices] SubirLogoEmpresaServicio servicio, CancellationToken cancellationToken)
+    {
+        using var stream = new MemoryStream();
+        await archivo.CopyToAsync(stream, cancellationToken);
+        stream.Seek(0, SeekOrigin.Begin);
+        var comando = new SubirArchivoComando(stream, archivo.FileName, archivo.ContentType, archivo.Length, tipo);
+        return (await servicio.EjecutarAsync(comando, cancellationToken)).AHttp(this);
+    }
+
+    /// <summary>HU-121: quita el logo de un tipo (<c>{ "activo": false }</c>); queda en el historial. Solo admin_empresa.</summary>
+    [HttpPatch("marca/logos/{tipo}/estado")]
+    [ProducesResponseType(typeof(MarcaEmpresaResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> DesactivarLogo(
+        string tipo,
+        DesactivarLogoEmpresaRequestDto request,
+        [FromServices] DesactivarLogoEmpresaServicio servicio,
+        CancellationToken cancellationToken) =>
+        (await servicio.EjecutarAsync(tipo, request, cancellationToken)).AHttp(this);
+
+    /// <summary>HU-121: vuelve al tema de Norvia (sin color y sin logos). Solo admin_empresa.</summary>
+    [HttpPost("marca/restablecimiento")]
+    [ProducesResponseType(typeof(MarcaEmpresaResponseDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> RestablecerMarca(
+        [FromServices] RestablecerMarcaEmpresaServicio servicio,
+        CancellationToken cancellationToken) =>
+        (await servicio.EjecutarAsync(cancellationToken)).AHttp(this);
 
     /// <summary>HU-024: empresas registradas en la plataforma y cantidad de vínculos vigentes (sin datos SST).</summary>
     [HttpGet("/api/plataforma/empresas")]

@@ -15,7 +15,8 @@ public sealed record PerfilEmpresaResponseDto(
     int? TrabajadoresPermanentes,
     DateOnly? FechaInicioOperaciones,
     EstadoEmpresa Estado,
-    bool PerfilCompleto)
+    bool PerfilCompleto,
+    ComisionResponseDto Comision)
 {
     /// <summary>Requiere <see cref="Empresa.Rubro"/> cargado cuando hay <see cref="Empresa.RubroId"/>.</summary>
     public static PerfilEmpresaResponseDto De(Empresa e) =>
@@ -30,5 +31,6 @@ public sealed record PerfilEmpresaResponseDto(
             e.TrabajadoresPermanentes,
             e.FechaInicioOperaciones,
             e.Estado,
-            e.RubroId is not null && e.TrabajadoresPermanentes is not null);
+            e.RubroId is not null && e.TrabajadoresPermanentes is not null,
+            ComposicionComision.Calcular(e.TrabajadoresPermanentes));
 }

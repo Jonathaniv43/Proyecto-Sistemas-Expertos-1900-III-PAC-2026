@@ -13,6 +13,8 @@ public class TipoArchivoCatalogo
     public const string CodigoAnexoDocumento = "anexo_documento";
     public const string CodigoDocumentoIdentidad = "documento_identidad";
     public const string CodigoFotografia = "fotografia";
+    public const string CodigoLogoClaro = "logo_claro";
+    public const string CodigoLogoOscuro = "logo_oscuro";
 
     public Guid Id { get; set; } = Guid.CreateVersion7();
     public string Codigo { get; set; } = string.Empty;

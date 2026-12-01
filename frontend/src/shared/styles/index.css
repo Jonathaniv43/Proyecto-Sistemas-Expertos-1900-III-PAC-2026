@@ -757,6 +757,27 @@
     background: var(--color-bg-subtle);
   }
 
+  /* Fila que lleva a su detalle (panel, HU-089): el link de la fila la cubre entera. */
+  .tabla tr.fila-enlace {
+    position: relative;
+    cursor: pointer;
+  }
+
+  .tabla tr.fila-enlace .enlace-fila::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .tabla tr.fila-enlace:has(.enlace-fila:focus-visible) {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: -2px;
+  }
+
+  .tabla tr.fila-enlace .enlace-fila:focus-visible {
+    outline: none;
+  }
+
   @keyframes girar {
     to {
       transform: rotate(360deg);
@@ -771,8 +792,9 @@
 }
 
 /*
- * Documento vigente (HU-074) y matriz de riesgos (HU-075): "Descargar PDF" abre la impresión del navegador.
- * Se imprime solo el área imprimible correspondiente, sin barra de la app ni botones de navegación.
+ * Documento vigente (HU-074), matriz de riesgos (HU-075) y políticas vigentes juntas (HU-076): "Descargar PDF" abre la
+ * impresión del navegador. Se imprime solo el área imprimible correspondiente, sin barra de la app ni botones de
+ * navegación. En HU-076, la portada y cada documento empiezan en una página nueva.
  */
 @page matriz {
   size: landscape;
@@ -781,7 +803,8 @@
 
 @media print {
   body:has(.documento-imprimible) *,
-  body:has(.matriz-imprimible) * {
+  body:has(.matriz-imprimible) *,
+  body:has(.vigentes-imprimibles) * {
     visibility: hidden;
   }
 
@@ -789,12 +812,15 @@
   body:has(.documento-imprimible) .documento-imprimible,
   body:has(.documento-imprimible) .documento-imprimible *,
   body:has(.matriz-imprimible) .matriz-imprimible,
-  body:has(.matriz-imprimible) .matriz-imprimible * {
+  body:has(.matriz-imprimible) .matriz-imprimible *,
+  body:has(.vigentes-imprimibles) .vigentes-imprimibles,
+  body:has(.vigentes-imprimibles) .vigentes-imprimibles * {
     visibility: visible;
   }
 
   .documento-imprimible,
-  .matriz-imprimible {
+  .matriz-imprimible,
+  .vigentes-imprimibles {
     position: absolute;
     inset: 0 auto auto 0;
     width: 100%;
@@ -805,13 +831,24 @@
   }
 
   .documento-imprimible .no-imprimir,
-  .matriz-imprimible .no-imprimir {
+  .matriz-imprimible .no-imprimir,
+  .vigentes-imprimibles .no-imprimir {
     display: none;
   }
 
-  .documento-imprimible article {
+  .documento-imprimible article,
+  .vigentes-imprimibles .pagina-impresion {
     border: 0;
     padding: 0;
+  }
+
+  /* Sin el espacio de la cuadrícula: el salto de página ya separa la portada y los documentos. */
+  .vigentes-imprimibles {
+    display: block;
+  }
+
+  .vigentes-imprimibles .pagina-impresion + .pagina-impresion {
+    break-before: page;
   }
 
   .matriz-imprimible .tabla-contenedor {
@@ -900,6 +937,153 @@
     gap: var(--space-2);
     padding: var(--space-4);
     border-bottom: var(--border-width) solid var(--color-border-default);
+  }
+
+  /*
+   * HU-121: vista previa de la marca (design-system.md § Pantalla de configuración). Tiene su propio modo (Claro u
+   * Oscuro, en data-modo) y su propia escala (variables --color-brand-* en su style). Las semánticas que dependen de la
+   * marca se vuelven a declarar aquí para que tomen la escala de la vista previa y no la de <html>.
+   */
+  .vista-marca {
+    --color-bg-selected: var(--color-brand-50);
+    --color-text-link: var(--color-brand-600);
+    --color-text-link-hover: var(--color-brand-700);
+    --color-text-selected: var(--color-brand-700);
+    --color-focus-ring: var(--color-brand-500);
+    --color-focus-halo: var(--color-brand-100);
+    --color-action-primary: var(--color-brand-600);
+    --color-action-primary-hover: var(--color-brand-700);
+    --color-action-primary-pressed: var(--color-brand-800);
+    --color-text-on-brand: var(--color-white);
+    --color-bg-canvas: var(--color-neutral-50);
+    --color-bg-surface: var(--color-white);
+    --color-bg-subtle: var(--color-neutral-100);
+    --color-text-primary: var(--color-neutral-900);
+    --color-text-secondary: var(--color-neutral-600);
+    --color-text-tertiary: var(--color-neutral-500);
+    --color-border-default: var(--color-neutral-200);
+    --color-border-strong: var(--color-neutral-300);
+    --color-border-input: var(--color-neutral-500);
+    --color-info-bg: #EFF6FF;
+    --color-info-border: #BFDBFE;
+    --color-info-text: #1E40AF;
+    --color-info-icon: #2563EB;
+    --color-success-bg: #F0FDF4;
+    --color-success-border: #BBF7D0;
+    --color-success-text: #166534;
+
+    display: grid;
+    overflow: hidden;
+    grid-template-columns: minmax(0, 1fr);
+    border: var(--border-width) solid var(--color-border-default);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg-canvas);
+    color: var(--color-text-primary);
+    color-scheme: light;
+  }
+
+  .vista-marca[data-modo="oscuro"] {
+    --color-bg-selected: var(--color-brand-900);
+    --color-text-link: var(--color-brand-300);
+    --color-text-link-hover: var(--color-brand-200);
+    --color-text-selected: var(--color-brand-200);
+    --color-focus-ring: var(--color-brand-400);
+    --color-focus-halo: var(--color-brand-900);
+    --color-bg-canvas: var(--color-neutral-950);
+    --color-bg-surface: var(--color-neutral-900);
+    --color-bg-subtle: var(--color-neutral-800);
+    --color-text-primary: var(--color-neutral-50);
+    --color-text-secondary: var(--color-neutral-400);
+    --color-text-tertiary: var(--color-neutral-500);
+    --color-border-default: var(--color-neutral-800);
+    --color-border-strong: var(--color-neutral-700);
+    --color-info-bg: #172554;
+    --color-info-border: #1E3A8A;
+    --color-info-text: #BFDBFE;
+    --color-info-icon: #60A5FA;
+    --color-success-bg: #052E16;
+    --color-success-border: #14532D;
+    --color-success-text: #BBF7D0;
+    color-scheme: dark;
+  }
+
+  .vista-marca-menu {
+    border-bottom: var(--border-width) solid var(--color-border-default);
+  }
+
+  @media (min-width: 480px) {
+    .vista-marca {
+      grid-template-columns: 180px minmax(0, 1fr);
+    }
+
+    .vista-marca-menu {
+      border-right: var(--border-width) solid var(--color-border-default);
+      border-bottom: 0;
+    }
+  }
+
+  /* El input de color va oculto encima de la muestra: el foco se ve en la muestra. */
+  .muestra-campo-color:has(input:focus-visible) {
+    outline: var(--focus-ring-width) solid var(--color-focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  /* Lienzo del logo en la pantalla Color y logo: fondo real (blanco o neutral-900) y el logo a 32 px de alto. */
+  .lienzo-logo {
+    display: grid;
+    place-items: center;
+    height: 120px;
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--color-neutral-200);
+    border-radius: var(--radius-md);
+    background: var(--color-white);
+    color: var(--color-neutral-500);
+  }
+
+  .lienzo-logo[data-fondo="oscuro"] {
+    height: 96px;
+    border-color: var(--color-neutral-700);
+    background: var(--color-neutral-900);
+    color: var(--color-neutral-400);
+  }
+
+  .lienzo-logo img {
+    max-width: 100%;
+    max-height: var(--space-8);
+    object-fit: contain;
+  }
+
+  /* Muestra de color: cuadro de 16 px (botones de colores sugeridos) o de 44 px (campo de color). */
+  .muestra-color {
+    display: inline-block;
+    flex: none;
+    width: var(--space-4);
+    height: var(--space-4);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+  }
+
+  /* HU-121: el logo de la empresa reemplaza "Norvia" (hasta 32 px de alto y 160 px de ancho, alineado a la izquierda). */
+  .menu-identidad-logo {
+    display: block;
+    width: auto;
+    max-width: 160px;
+    height: auto;
+    max-height: var(--space-8);
+    margin-bottom: var(--space-1);
+    object-fit: contain;
+    object-position: left center;
+  }
+
+  /* En la barra de celular, en lugar del nombre: 24 px de alto, hasta 120 px de ancho. */
+  .barra-superior-logo {
+    display: block;
+    width: auto;
+    max-width: 120px;
+    height: auto;
+    max-height: var(--space-6);
+    object-fit: contain;
+    object-position: left center;
   }
 
   .menu-identidad-lugar {
@@ -1147,46 +1331,270 @@
 }
 
 /* =====================================================================
-   LANDING (design-system.md § Landing)
+   LANDING (design-system.md § Landing; versión 5, 30-11-2026)
+   Material comercial: es la única pantalla con animaciones de entrada y con la marca en superficies
+   (--color-landing-*). Con reducción de movimiento todo aparece quieto.
    ===================================================================== */
 @layer components {
-  /* Portada: texto a la izquierda y la vista de la app a la derecha (apiladas en celular y tablet). */
-  .landing-portada {
-    display: grid;
-    gap: var(--space-8);
-    padding-block: var(--space-12);
+  /* --- Secciones: más alto que el resto de la app (64px en celular, 128px en escritorio) --- */
+  .landing-seccion {
+    padding-block: var(--space-16);
   }
 
-  /* Vista de la app: menú + inicio con lo pendiente, elevada sobre la portada. */
+  .landing-titulo-seccion {
+    font-size: var(--font-size-xl);
+    line-height: 32px;
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  /* --- Aparecer al desplazar: solo si useAparecer marcó la raíz (hay JS y no se pidió menos movimiento) --- */
+  [data-animar] [data-aparece] {
+    opacity: 0;
+    translate: 0 var(--space-6);
+    transition:
+      opacity 700ms var(--ease-landing),
+      translate 700ms var(--ease-landing);
+    transition-delay: calc(var(--i, 0) * 90ms);
+  }
+
+  [data-animar] [data-aparece][data-visible] {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  /* Línea que se dibuja de izquierda a derecha (requisitos del reglamento y garantías de privacidad). */
+  .landing-linea {
+    position: relative;
+    padding-top: var(--space-6);
+  }
+
+  .landing-linea::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    border-top: var(--border-width) solid currentColor;
+    opacity: 0.3;
+    transform-origin: left;
+  }
+
+  [data-animar] .landing-linea::before {
+    transform: scaleX(0);
+    transition: transform 900ms var(--ease-landing);
+    transition-delay: calc(var(--i, 0) * 120ms + 150ms);
+  }
+
+  [data-animar] [data-visible] .landing-linea::before,
+  [data-animar] .landing-linea[data-visible]::before {
+    transform: scaleX(1);
+  }
+
+  /* --- Portada (como la de Slack): todo centrado y, debajo, la ventana de la app que sigue más allá del pliegue --- */
+  .landing-portada {
+    position: relative;
+    overflow: hidden;
+    padding-top: var(--space-12);
+    background: var(--color-bg-surface);
+  }
+
+  /* Halo de la marca detrás de la mitad inferior de la ventana. */
+  .landing-portada::before {
+    content: '';
+    position: absolute;
+    right: -25%;
+    bottom: calc(var(--space-16) * -2);
+    left: -25%;
+    height: 55%;
+    border-radius: 50% 50% 0 0;
+    background: var(--color-landing-halo);
+  }
+
+  .landing-portada-texto {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: var(--space-6);
+    max-width: calc(var(--layout-max-width-narrow) * 1.5);
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  .landing-titulo-portada {
+    font-size: var(--font-size-2xl);
+    line-height: 36px;
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  /* Subrayado a mano bajo "demuestra que cumples": se dibuja al cargar. */
+  .landing-subrayado {
+    position: relative;
+    white-space: nowrap;
+  }
+
+  .landing-subrayado svg {
+    position: absolute;
+    right: 0;
+    bottom: -0.18em;
+    left: 0;
+    width: 100%;
+    height: 0.3em;
+    overflow: visible;
+    color: var(--color-landing-trazo);
+  }
+
+  .landing-subrayado path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+
+  /* Entrada de la portada, escalonada con --i. */
+  .landing-entra {
+    animation: landing-entrar 800ms var(--ease-landing) both;
+    animation-delay: calc(var(--i, 0) * 100ms);
+  }
+
+  @keyframes landing-entrar {
+    from {
+      opacity: 0;
+      translate: 0 var(--space-6);
+    }
+  }
+
+  @keyframes landing-trazar {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+
+  /* Franja "Pensado para cumplir": sellos tipográficos, sin íconos (como la fila de logos de Slack). */
+  .landing-sellos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-6) var(--space-12);
+    margin-top: var(--space-4);
+    color: var(--color-text-secondary);
+  }
+
+  .landing-sello {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    line-height: 1;
+    transition: color 200ms;
+  }
+
+  .landing-sello:hover {
+    color: var(--color-text-primary);
+  }
+
+  .landing-sello-apilado {
+    display: grid;
+    gap: var(--space-1);
+    text-align: left;
+  }
+
+  .landing-sello-chico {
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .landing-sello-grande {
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .landing-sello-caja {
+    padding: var(--space-1) var(--space-2);
+    border: 2px solid currentColor;
+    border-radius: var(--radius-sm);
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.08em;
+  }
+
+
+
+  /* Ventana de la app: marco de la marca con los tres puntos, inclinada al entrar y derecha al desplazar. */
+  .landing-escena {
+    position: relative;
+    margin-top: var(--space-12);
+    perspective: 1600px;
+  }
+
+  .landing-ventana {
+    max-width: calc(var(--layout-max-width-narrow) * 1.5);
+    margin-inline: auto;
+    padding: 0 var(--space-2) var(--space-2);
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    background: var(--color-landing-marco);
+    box-shadow: var(--shadow-3);
+    transform-origin: 50% 0;
+  }
+
+  .landing-ventana-barra {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: calc(var(--space-8) + var(--space-2));
+    padding-inline: var(--space-2);
+  }
+
+  .landing-ventana-punto {
+    width: 10px;
+    height: 10px;
+    border-radius: var(--radius-full);
+    background: var(--color-landing-acento);
+    opacity: 0.5;
+  }
+
+  .landing-ventana-direccion {
+    flex: 1;
+    max-width: 50%;
+    margin-inline: auto;
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-md);
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--color-landing-acento);
+    font-size: var(--font-size-xs);
+    text-align: center;
+  }
+
   .landing-app {
     display: grid;
+    min-height: calc(var(--space-16) * 6);
     overflow: hidden;
-    border: var(--border-width) solid var(--color-border-default);
-    border-radius: var(--radius-xl);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
     background: var(--color-bg-canvas);
-    box-shadow: var(--shadow-3);
   }
 
   .landing-app-menu {
     display: none;
   }
 
-  /* Ícono de tarjeta y de la franja de respaldo: cuadro neutro de 40px. */
-  .landing-icono {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: calc(var(--space-8) + var(--space-2));
-    height: calc(var(--space-8) + var(--space-2));
-    border: var(--border-width) solid var(--color-border-default);
-    border-radius: var(--radius-lg);
-    background: var(--color-bg-subtle);
-    color: var(--color-text-primary);
+  /* Filas de lo pendiente: llegan una por una después de la ventana. */
+  .landing-app .lista-pendientes > li {
+    animation: landing-entrar 700ms var(--ease-landing) both;
+    animation-delay: calc(700ms + var(--i, 0) * 140ms);
   }
 
-  /* Pasos conectados por una línea: vertical en celular y tablet, horizontal en escritorio. */
+  .landing-app .lista-pendientes > li:nth-child(2) { --i: 1; }
+  .landing-app .lista-pendientes > li:nth-child(3) { --i: 2; }
+  .landing-app .lista-pendientes > li:nth-child(4) { --i: 3; }
+  .landing-app .lista-pendientes > li:nth-child(5) { --i: 4; }
+
+  /* --- Cómo funciona: cinco cards (3 + 2) que se expanden al tocarlas --- */
   .landing-pasos {
-    position: relative;
     display: grid;
     gap: var(--space-6);
     margin: 0;
@@ -1194,51 +1602,405 @@
     list-style: none;
   }
 
-  .landing-pasos::before {
-    content: '';
-    position: absolute;
-    top: calc((var(--space-8) + var(--space-2)) / 2);
-    bottom: calc((var(--space-8) + var(--space-2)) / 2);
-    left: calc((var(--space-8) + var(--space-2)) / 2);
-    border-left: var(--border-width) solid var(--color-border-strong);
+  .landing-pasos-fila {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
   }
 
+  /* Apertura suave: el ancho cambia con una curva de entrada y salida lenta; el color acompaña y el detalle aparece
+     recién cuando la card ya casi terminó de crecer. */
   .landing-paso {
+    flex: 1 1 0;
+    min-width: 0;
+    transition: flex-grow 1000ms var(--ease-landing-suave);
+  }
+
+  /* La card también usa la animación de aparecer (data-aparece), cuya regla reemplazaba la transición del ancho y la
+     hacía saltar de golpe: aquí se suman las dos. */
+  [data-animar] .landing-paso[data-aparece] {
+    transition:
+      opacity 700ms var(--ease-landing) calc(var(--i, 0) * 90ms),
+      translate 700ms var(--ease-landing) calc(var(--i, 0) * 90ms),
+      flex-grow 1000ms var(--ease-landing-suave);
+  }
+
+  .landing-paso-boton {
     position: relative;
-    display: grid;
-    grid-template-columns: calc(var(--space-8) + var(--space-2)) minmax(0, 1fr);
-    column-gap: var(--space-4);
-    row-gap: var(--space-1);
-    align-content: start;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    padding: var(--space-6);
+    border: var(--border-width) solid var(--color-border-default);
+    border-radius: var(--radius-xl);
+    background: var(--color-bg-surface);
+    color: var(--color-text-primary);
+    text-align: left;
+    cursor: default;
+    rotate: var(--giro, 0deg);
+    transition:
+      background-color 900ms var(--ease-landing-suave),
+      color 900ms var(--ease-landing-suave),
+      border-color 900ms var(--ease-landing-suave),
+      rotate 1100ms var(--ease-landing-suave),
+      translate 300ms var(--ease-landing),
+      box-shadow 300ms var(--ease-landing);
+  }
+
+  .landing-paso:nth-child(odd) .landing-paso-boton {
+    --giro: -0.6deg;
+  }
+
+  .landing-paso:nth-child(even) .landing-paso-boton {
+    --giro: 0.5deg;
+  }
+
+  .landing-paso-boton:hover {
+    translate: 0 calc(var(--space-1) * -1);
+    box-shadow: var(--shadow-2);
+  }
+
+  .landing-paso[data-abierto] .landing-paso-boton {
+    --giro: 0deg;
+    border-color: var(--color-landing-marco);
+    background: var(--color-landing-marco);
+    color: var(--color-text-on-brand);
+    box-shadow: var(--shadow-3);
+    translate: 0 0;
+  }
+
+  /* Trama de puntos y ondas en la esquina: la "personalidad" de la card; más visibles en la abierta. */
+  .landing-paso-boton::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(currentColor 1px, transparent 1.5px) 0 0 / 12px 12px;
+    opacity: 0.06;
+    mask-image: linear-gradient(to bottom right, transparent 40%, black);
+    pointer-events: none;
+  }
+
+  .landing-paso-boton::after {
+    content: '';
+    position: absolute;
+    right: calc(var(--space-16) * -1);
+    bottom: calc(var(--space-16) * -1);
+    width: calc(var(--space-16) * 3);
+    height: calc(var(--space-16) * 3);
+    border-radius: var(--radius-full);
+    background: repeating-radial-gradient(circle, transparent 0 14px, currentColor 14px 16px);
+    opacity: 0.08;
+    scale: 0.7;
+    transition:
+      opacity 1100ms var(--ease-landing-suave),
+      scale 1400ms var(--ease-landing-suave),
+      rotate 1400ms var(--ease-landing-suave);
+    pointer-events: none;
+  }
+
+  .landing-paso[data-abierto] .landing-paso-boton::before {
+    opacity: 0.14;
+  }
+
+  .landing-paso[data-abierto] .landing-paso-boton::after {
+    opacity: 0.22;
+    scale: 1;
+    rotate: 45deg;
+    color: var(--color-landing-acento);
   }
 
   .landing-paso-numero {
-    display: grid;
-    grid-row: span 2;
-    place-items: center;
-    width: calc(var(--space-8) + var(--space-2));
-    height: calc(var(--space-8) + var(--space-2));
-    border: var(--border-width) solid var(--color-border-strong);
-    border-radius: var(--radius-full);
-    background: var(--color-bg-canvas);
-    font-weight: 600;
+    font-size: var(--font-size-3xl);
+    line-height: 48px;
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: -0.04em;
     font-variant-numeric: tabular-nums;
+    color: var(--color-text-tertiary);
+    transition: color 900ms var(--ease-landing-suave);
   }
 
+  .landing-paso-etiqueta {
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+    transition: color 900ms var(--ease-landing-suave);
+  }
+
+  .landing-paso[data-abierto] .landing-paso-numero,
+  .landing-paso[data-abierto] .landing-paso-etiqueta {
+    color: var(--color-landing-acento);
+  }
+
+  .landing-paso-titulo {
+    position: relative;
+    font-size: var(--font-size-lg);
+    line-height: 28px;
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  /* Detalle: se despliega con grid-template-rows (0fr → 1fr) y aparece después del cambio de tamaño. */
+  .landing-paso-detalle {
+    position: relative;
+    width: 100%;
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    translate: 0 var(--space-2);
+    transition:
+      grid-template-rows 900ms var(--ease-landing-suave),
+      opacity 250ms,
+      translate 250ms;
+  }
+
+  .landing-paso-detalle > span {
+    display: grid;
+    gap: var(--space-3);
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .landing-paso[data-abierto] .landing-paso-detalle {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    translate: 0 0;
+    transition:
+      grid-template-rows 900ms var(--ease-landing-suave),
+      opacity 700ms var(--ease-landing) 650ms,
+      translate 700ms var(--ease-landing) 650ms;
+  }
+
+  .landing-paso-frase {
+    max-width: 40ch;
+    font-size: var(--font-size-md);
+    line-height: 24px;
+  }
+
+  .landing-paso-mas {
+    max-width: 48ch;
+    opacity: 0.8;
+  }
+
+  .landing-paso-abrir {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-top: auto;
+    padding-top: var(--space-4);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-link);
+  }
+
+  .landing-paso-abrir {
+    transition: opacity 400ms var(--ease-landing-suave);
+  }
+
+  .landing-paso[data-abierto] .landing-paso-abrir {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  /* --- Qué cubre: franja oscura de la marca con el sello del reglamento --- */
+  .landing-franja-marca {
+    background: var(--color-landing-marco);
+    color: var(--color-text-on-brand);
+  }
+
+  .landing-franja-marca .landing-texto-apoyo {
+    color: var(--color-landing-acento);
+  }
+
+  .landing-sello-ley {
+    display: grid;
+    gap: var(--space-2);
+    justify-items: start;
+  }
+
+  .landing-sello-ley-codigo {
+    font-size: var(--font-size-3xl);
+    line-height: 48px;
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .landing-requisito-numero {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-landing-acento);
+  }
+
+  /* --- Para cada persona: cards con la captura de la app arriba (como "What's new" de Slack) --- */
+  .landing-rol {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    overflow: hidden;
+    border: var(--border-width) solid var(--color-border-default);
+    border-radius: var(--radius-xl);
+    background: var(--color-bg-surface);
+    transition:
+      translate 300ms var(--ease-landing),
+      box-shadow 300ms var(--ease-landing);
+  }
+
+  .landing-rol:hover {
+    translate: 0 calc(var(--space-1) * -1);
+    box-shadow: var(--shadow-2);
+  }
+
+  .landing-rol-captura {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-bottom: var(--border-width) solid var(--color-border-default);
+    background: var(--color-landing-halo);
+  }
+
+  .landing-rol-captura img {
+    position: absolute;
+    top: var(--space-6);
+    left: var(--space-6);
+    width: calc(100% - var(--space-6) * 2);
+    border: var(--border-width) solid var(--color-border-default);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-2);
+    transform-origin: 50% 0;
+    transition: scale 600ms var(--ease-landing);
+  }
+
+  /* La del teléfono: centrada y angosta, como un celular. */
+  .landing-rol-captura[data-telefono] img {
+    left: 50%;
+    width: 55%;
+    border-radius: var(--radius-xl);
+    translate: -50% 0;
+    transform-origin: 50% 0;
+  }
+
+  .landing-rol:hover .landing-rol-captura img {
+    scale: 1.04;
+  }
+
+  .landing-insignia {
+    justify-self: start;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-full);
+    background: var(--color-bg-selected);
+    color: var(--color-text-selected);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+  }
+
+  /* Lista sin íconos: cada punto separado por una línea. */
+  .landing-lista-lineas > li {
+    padding-block: var(--space-2);
+    border-top: var(--border-width) solid var(--color-border-default);
+    color: var(--color-text-secondary);
+  }
+
+  /* --- Preguntas frecuentes --- */
   .landing-pregunta::-webkit-details-marker {
     display: none;
   }
 
+  .landing-faq-titulo {
+    align-self: start;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .landing-subrayado path {
+      animation: landing-trazar 900ms var(--ease-landing) 700ms both;
+    }
+
+    /* La ventana llega inclinada y se endereza al desplazar (donde el navegador lo permite). */
+    @supports (animation-timeline: view()) {
+      .landing-ventana {
+        animation: landing-enderezar linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 35%;
+      }
+    }
+
+    @keyframes landing-enderezar {
+      from {
+        transform: rotateX(16deg) scale(0.94);
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .landing-entra,
+    .landing-app .lista-pendientes > li {
+      animation: none;
+    }
+
+    .landing-paso,
+    .landing-paso-boton,
+    .landing-paso-boton::after,
+    .landing-paso-detalle,
+    .landing-paso-abrir,
+    .landing-rol,
+    .landing-rol-captura img {
+      transition: none;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .landing-titulo-portada {
+      font-size: var(--font-size-3xl);
+      line-height: 48px;
+    }
+
+    .landing-titulo-seccion {
+      font-size: var(--font-size-2xl);
+      line-height: 36px;
+    }
+
+    .landing-paso-boton {
+      padding: var(--space-8);
+    }
+  }
+
   @media (min-width: 1024px) {
+    .landing-seccion {
+      padding-block: calc(var(--space-16) * 2);
+    }
+
+    .landing-titulo-seccion {
+      font-size: var(--font-size-3xl);
+      line-height: 48px;
+    }
+
     .landing-portada {
-      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-      gap: var(--space-12);
-      align-items: center;
-      padding-block: var(--space-16);
+      padding-top: calc(var(--space-16) + var(--space-8));
+    }
+
+    .landing-titulo-portada {
+      font-size: var(--font-size-4xl);
+      line-height: 64px;
+      letter-spacing: -0.03em;
+    }
+
+    .landing-escena {
+      margin-top: var(--space-16);
+    }
+
+    .landing-ventana {
+      padding: 0 var(--space-3) var(--space-3);
     }
 
     .landing-app {
-      grid-template-columns: calc(var(--layout-sidebar-width) * 2 / 3) minmax(0, 1fr);
+      grid-template-columns: calc(var(--layout-sidebar-width) * 5 / 6) minmax(0, 1fr);
+      min-height: calc(var(--space-16) * 8);
     }
 
     .landing-app-menu {
@@ -1250,25 +2012,36 @@
       background: var(--color-bg-surface);
     }
 
-    .landing-pasos {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+    /* Alto fijo: al abrir una card solo cambia el ancho; mientras crece, el detalle (que aún no cabe) queda
+       recortado en lugar de estirar la fila hacia abajo. */
+    .landing-pasos-fila {
+      flex-direction: row;
+      height: calc(var(--space-16) * 6);
     }
 
-    .landing-pasos::before {
-      right: calc((var(--space-8) + var(--space-2)) / 2);
-      bottom: auto;
-      border-top: var(--border-width) solid var(--color-border-strong);
-      border-left: 0;
+    /* La segunda fila (dos cards) mide lo que dos de la primera y queda centrada. */
+    .landing-pasos-fila + .landing-pasos-fila {
+      width: calc((100% - var(--space-6) * 2) * 2 / 3 + var(--space-6));
+      margin-inline: auto;
     }
 
-    .landing-paso {
-      grid-template-columns: minmax(0, 1fr);
-      row-gap: var(--space-2);
+    .landing-paso[data-abierto] {
+      flex-grow: 2.2;
     }
 
-    .landing-paso-numero {
-      grid-row: auto;
-      margin-bottom: var(--space-2);
+    .landing-paso-titulo {
+      font-size: var(--font-size-xl);
+      line-height: 32px;
+    }
+
+    .landing-sello-ley-codigo {
+      font-size: var(--font-size-4xl);
+      line-height: 64px;
+    }
+
+    .landing-faq-titulo {
+      position: sticky;
+      top: var(--space-16);
     }
   }
 }

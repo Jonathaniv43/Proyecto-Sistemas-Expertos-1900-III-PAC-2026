@@ -23,6 +23,8 @@ public class EmpresaConfiguration : IEntityTypeConfiguration<Empresa>
         b.Check("TrabajadoresPermanentes", "\"TrabajadoresPermanentes\" >= 0");
         b.EnumComoTexto(e => e.Estado, 12);
         b.Property(e => e.CreadaEn).FechaDelServidor();
+        b.Property(e => e.ColorMarca).HasMaxLength(7).IsFixedLength(); // char(7), D31
+        b.Check("ColorMarca", "\"ColorMarca\" ~ '^#[0-9A-F]{6}$'"); // RN-98: formato #RRGGBB
 
         // RubroId es nulo hasta completar el perfil (RN-09).
         b.HasOne(e => e.Rubro).WithMany().HasForeignKey(e => e.RubroId);

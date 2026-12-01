@@ -6,6 +6,7 @@ import {
   ClipboardList,
   Contact,
   FileText,
+  Gauge,
   History,
   House,
   ListChecks,
@@ -33,6 +34,7 @@ export interface GrupoMenu {
 
 const I = {
   inicio: { ruta: '/inicio', nombre: 'Inicio', Icono: House },
+  panel: { ruta: '/panel', nombre: 'Panel de avance', Icono: Gauge },
   misEncuestas: { ruta: '/mis-encuestas', nombre: 'Mis encuestas', Icono: ClipboardCheck },
   misTareas: { ruta: '/mis-tareas', nombre: 'Mis tareas', Icono: ListTodo },
   politicas: { ruta: '/documentos-vigentes', nombre: 'Políticas y procedimientos', Icono: ScrollText },
@@ -51,6 +53,8 @@ const I = {
 
 const GESTION: GrupoMenu = { titulo: 'Gestión SST', items: [I.encuestas, I.riesgos, I.plan, I.eventos, I.documentos] }
 const PARA_MI: GrupoMenu = { titulo: 'Para mí', items: [I.misTareas, I.misEncuestas, I.politicas, I.reportar] }
+// Panel de avance debajo de Inicio, sin rótulo: como Inicio, es una vista de conjunto, no un módulo que se opera.
+const CONJUNTO: GrupoMenu = { items: [I.inicio, I.panel] }
 const PLATAFORMA: readonly GrupoMenu[] = [{ items: [I.inicio, I.empresas, I.catalogos] }]
 
 /**
@@ -60,8 +64,8 @@ const PLATAFORMA: readonly GrupoMenu[] = [{ items: [I.inicio, I.empresas, I.cata
 const MENUS: Record<Rol, readonly GrupoMenu[]> = {
   [ROLES.encuestado]: [{ items: [I.inicio, I.misEncuestas, I.politicas, I.reportar] }],
   [ROLES.colaborador]: [{ items: [I.inicio, I.misTareas, I.misEncuestas, I.politicas, I.reportar] }],
-  [ROLES.responsableSst]: [{ items: [I.inicio] }, GESTION, PARA_MI, { titulo: 'Empresa', items: [I.perfil, I.auditoria] }],
-  [ROLES.adminEmpresa]: [{ items: [I.inicio] }, GESTION, PARA_MI, { titulo: 'Empresa', items: [I.personas, I.perfil, I.auditoria] }],
+  [ROLES.responsableSst]: [CONJUNTO, GESTION, PARA_MI, { titulo: 'Empresa', items: [I.perfil, I.auditoria] }],
+  [ROLES.adminEmpresa]: [CONJUNTO, GESTION, PARA_MI, { titulo: 'Empresa', items: [I.personas, I.perfil, I.auditoria] }],
   [ROLES.adminPlataforma]: PLATAFORMA,
   [ROLES.soportePlataforma]: PLATAFORMA,
 }
