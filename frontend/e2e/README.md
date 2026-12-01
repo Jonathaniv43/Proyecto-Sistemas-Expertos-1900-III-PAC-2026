@@ -16,6 +16,7 @@ Arranque local:
 
 ```bash
 # Postgres `norvia_e2e` en 5432 + migraciones (misma cadena que Norvia.E2E)
+$env:ConnectionStrings__PostgresConnection="Host=localhost;Port=5432;Database=norvia_e2e;Username=norvia;Password=norvia_e2e"
 dotnet ef database update -p Norvia.Infrastructure -s Norvia.API --connection "Host=localhost;Port=5432;Database=norvia_e2e;Username=norvia;Password=norvia_e2e"
 
 dotnet run --project backend/Norvia.E2E

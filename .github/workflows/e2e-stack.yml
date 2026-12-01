@@ -51,6 +51,9 @@ jobs:
 
       - name: Aplicar migraciones (Postgres del job)
         working-directory: backend
+        env:
+          # NorviaDbContextFactory solo lee la variable; --connection no alcanza para crear el contexto.
+          ConnectionStrings__PostgresConnection: Host=localhost;Port=5432;Database=norvia_e2e;Username=norvia;Password=norvia_e2e
         run: >
           dotnet ef database update -p Norvia.Infrastructure -s Norvia.API
           --connection "Host=localhost;Port=5432;Database=norvia_e2e;Username=norvia;Password=norvia_e2e"
