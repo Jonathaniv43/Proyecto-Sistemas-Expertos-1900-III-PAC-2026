@@ -6,13 +6,12 @@ using Norvia.Domain.Entities.Acceso;
 using Norvia.Domain.Enums;
 
 using Norvia.Application.Features.Auth.DTOs;
-using Norvia.Application.Features.Auth.RefrescarSesion.DTOs;
 
 namespace Norvia.Application.Features.Auth.RefrescarSesion;
 
 /// <summary>
 /// Rota el refresh token (RN-66): borra la fila usada y, si la sesión sigue siendo válida,
-/// crea la nueva en la misma transacción.
+/// crea la nueva en la misma transacción. El valor opaco llega desde la cookie HttpOnly.
 /// </summary>
 public sealed class RefrescarSesionServicio(
     IRefrescarSesionRepositorio repo,
@@ -21,9 +20,12 @@ public sealed class RefrescarSesionServicio(
     IReloj reloj,
     EmisorSesion emisor) : IServicioCasoDeUso
 {
-    public async Task<Resultado<SesionResponseDto>> EjecutarAsync(RefrescarSesionRequestDto request, CancellationToken cancellationToken)
+    public async Task<Resultado<SesionEmitidaDto>> EjecutarAsync(string refreshPlano, CancellationToken cancellationToken)
     {
-        var fila = await repo.BuscarRefreshAsync(tokens.HashRefresh(request.RefreshToken), cancellationToken);
+        if (string.IsNullOrWhiteSpace(refreshPlano))
+            return Errores.SesionInvalida;
+
+        var fila = await repo.BuscarRefreshAsync(tokens.HashRefresh(refreshPlano), cancellationToken);
         if (fila is null)
             return Errores.SesionInvalida;
 
@@ -42,10 +44,10 @@ public sealed class RefrescarSesionServicio(
             return Errores.SesionInvalida;
         }
 
-        var (nueva, respuesta) = emisor.Emitir(sesion, ahora);
+        var (nueva, emitida) = emisor.Emitir(sesion, ahora);
         repo.AgregarRefresh(nueva);
         await uow.GuardarCambiosAsync(cancellationToken);   // borrar + crear: una sola transacción
-        return respuesta;
+        return emitida;
     }
 
     private static SesionToken? ResolverSesion(RefreshToken fila)

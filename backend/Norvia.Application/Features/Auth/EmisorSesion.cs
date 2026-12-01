@@ -12,7 +12,7 @@ namespace Norvia.Application.Features.Auth;
 /// </summary>
 public sealed class EmisorSesion(ITokenServicio tokens)
 {
-    public (RefreshToken Fila, SesionResponseDto Respuesta) Emitir(SesionToken sesion, DateTime ahoraUtc)
+    public (RefreshToken Fila, SesionEmitidaDto Emitida) Emitir(SesionToken sesion, DateTime ahoraUtc)
     {
         var (plano, hash) = tokens.CrearRefresh();
 
@@ -25,7 +25,7 @@ public sealed class EmisorSesion(ITokenServicio tokens)
             ExpiraEn = ahoraUtc.Add(tokens.RefreshDuracion)
         };
 
-        var respuesta = new SesionResponseDto(tokens.CrearAccess(sesion, ahoraUtc), plano, tokens.AccessSegundos);
-        return (fila, respuesta);
+        var cuerpo = new SesionResponseDto(tokens.CrearAccess(sesion, ahoraUtc), tokens.AccessSegundos);
+        return (fila, new SesionEmitidaDto(cuerpo, plano));
     }
 }

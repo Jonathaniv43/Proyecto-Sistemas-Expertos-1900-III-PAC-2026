@@ -2,8 +2,8 @@ import { api, renovarSesion, sesion, type MotivoFinSesion, type UsuarioSesion } 
 
 /**
  * Estado de la sesión para la interfaz.
- * - `verificando`: al abrir la app con un refresh guardado, mientras se renueva el access token.
- * - `sin_conexion`: hay refresh pero no se pudo hablar con el backend; se puede reintentar.
+ * - `verificando`: al abrir la app con sesionId, mientras se renueva el access con la cookie.
+ * - `sin_conexion`: hay sesionId pero no se pudo hablar con el backend; se puede reintentar.
  * - `activa` / `sin_sesion`.
  */
 export type EstadoSesion =
@@ -16,7 +16,7 @@ export type EstadoSesion =
   | { estado: 'sin_sesion'; motivo?: MotivoFinSesion; rtn?: string; plataforma?: boolean }
   | { estado: 'activa'; usuario: UsuarioSesion }
 
-let actual: EstadoSesion = sesion.hayRefresh() ? { estado: 'verificando' } : { estado: 'sin_sesion' }
+let actual: EstadoSesion = sesion.haySesionPersistida() ? { estado: 'verificando' } : { estado: 'sin_sesion' }
 let ultimoMotivo: MotivoFinSesion | undefined
 const oyentes = new Set<() => void>()
 
@@ -50,11 +50,11 @@ export const estadoSesion = {
 }
 
 /**
- * Al abrir o recargar la app: si hay refresh guardado, pide un access token nuevo.
+ * Al abrir o recargar la app: si hay sesionId, pide un access token nuevo (la cookie HttpOnly viaja sola).
  * Se llama una vez desde app/ (y de nuevo con "Reintentar" si no hubo conexión).
  */
 export async function restaurarSesion() {
-  if (sesion.obtenerAccessToken() || !sesion.hayRefresh()) return
+  if (sesion.obtenerAccessToken() || !sesion.haySesionPersistida()) return
   fijar({ estado: 'verificando' })
   const resultado = await renovarSesion()
   if (resultado === 'rechazada') sesion.terminar('expirada')
@@ -63,9 +63,8 @@ export async function restaurarSesion() {
 
 /** Cierra la sesión en el backend (borra el refresh, RN-66) y en el navegador. */
 export async function cerrarSesion() {
-  const refreshToken = sesion.obtenerRefreshToken()
   try {
-    if (refreshToken) await api.post('/auth/logout', { refreshToken })
+    await api.post('/auth/logout')
   } catch {
     // Aunque el backend no responda, la sesión local se cierra igual.
   } finally {

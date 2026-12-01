@@ -42,8 +42,12 @@ public sealed partial class CambioContrasenaTests(NorviaApiFactory api)
         await Escenario.AgregarColaboradorAsync(a, email);
         await Escenario.AgregarColaboradorAsync(b, email); // misma cuenta (RN-65)
 
-        var sesionA = await Escenario.Json(await _escenario.LoginEmpresaAsync(email, "Temporal#2026", a.IdEmpresaCifrado));
-        var sesionB = await Escenario.Json(await _escenario.LoginEmpresaAsync(email, "Temporal#2026", b.IdEmpresaCifrado));
+        var clienteA = api.CreateClientConCookies();
+        var clienteB = api.CreateClientConCookies();
+        Assert.Equal(HttpStatusCode.OK, (await clienteA.PostAsJsonAsync("/api/auth/login/empresa",
+            new { email, password = "Temporal#2026", idEmpresa = a.IdEmpresaCifrado })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await clienteB.PostAsJsonAsync("/api/auth/login/empresa",
+            new { email, password = "Temporal#2026", idEmpresa = b.IdEmpresaCifrado })).StatusCode);
 
         await Solicitar(email);
         var confirmar = await Confirmar(TokenDe(email), Nueva);
@@ -52,10 +56,9 @@ public sealed partial class CambioContrasenaTests(NorviaApiFactory api)
         Assert.Equal(HttpStatusCode.OK, (await _escenario.LoginEmpresaAsync(email, Nueva, a.IdEmpresaCifrado)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await _escenario.LoginEmpresaAsync(email, Nueva, b.IdEmpresaCifrado)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await _escenario.LoginEmpresaAsync(email, "Temporal#2026", a.IdEmpresaCifrado)).StatusCode);
-        foreach (var sesion in new[] { sesionA, sesionB })
+        foreach (var cliente in new[] { clienteA, clienteB })
         {
-            var refresh = await api.CreateClient().PostAsJsonAsync("/api/auth/refresh",
-                new { refreshToken = sesion.GetProperty("refreshToken").GetString() });
+            var refresh = await cliente.PostAsync("/api/auth/refresh", content: null);
             Assert.Equal(HttpStatusCode.Unauthorized, refresh.StatusCode);
         }
 

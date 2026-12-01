@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Norvia.Tests.Infraestructura;
 
@@ -38,11 +37,14 @@ public sealed class CuentaDesactivadaTests(NorviaApiFactory api)
     public async Task Cuenta_desactivada_pierde_la_sesion_al_renovar()
     {
         var empresa = await _escenario.CrearEmpresaAsync("CuentaInactivaRefresh");
-        var login = await _escenario.LoginEmpresaAsync(empresa.AdminEmail, Escenario.PasswordAdmin, empresa.IdEmpresaCifrado);
-        var refresh = (await Escenario.Json(login)).GetProperty("refreshToken").GetString();
+        var cliente = api.CreateClientConCookies();
+        var login = await cliente.PostAsJsonAsync("/api/auth/login/empresa",
+            new { email = empresa.AdminEmail, password = Escenario.PasswordAdmin, idEmpresa = empresa.IdEmpresaCifrado });
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        Assert.False((await Escenario.Json(login)).TryGetProperty("refreshToken", out _));
         await DesactivarUsuarioAsync(empresa.EmpresaId);
 
-        var r = await api.CreateClient().PostAsJsonAsync("/api/auth/refresh", new { refreshToken = refresh });
+        var r = await cliente.PostAsync("/api/auth/refresh", content: null);
 
         Assert.Equal(HttpStatusCode.Unauthorized, r.StatusCode);
     }

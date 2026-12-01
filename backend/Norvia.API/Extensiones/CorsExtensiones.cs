@@ -7,8 +7,8 @@ namespace Norvia.API.Extensiones;
 public static class CorsExtensiones
 {
     /// <summary>
-    /// Política CORS por defecto: solo los orígenes de <see cref="CorsOpciones"/>.
-    /// Sin credenciales (cookies): el JWT viaja en el encabezado Authorization.
+    /// Política CORS por defecto: solo los orígenes de <see cref="CorsOpciones"/>, con credenciales
+    /// (cookie HttpOnly del refresh). El JWT de access sigue en Authorization Bearer. Nunca <c>*</c>.
     /// </summary>
     public static IServiceCollection AddCorsFrontend(this IServiceCollection services)
     {
@@ -19,6 +19,7 @@ public static class CorsExtensiones
                     .WithOrigins(opciones.Value.Lista())
                     .AllowAnyHeader()
                     .AllowAnyMethod()
+                    .AllowCredentials()
                     .SetPreflightMaxAge(TimeSpan.FromMinutes(10))));
         return services;
     }
