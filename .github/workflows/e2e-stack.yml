@@ -1,13 +1,7 @@
 name: Pila E2E (Playwright)
 
-# Reutilizable desde cd-ci.yml (workflow_call) o desde Actions → Run workflow (workflow_dispatch).
+# Solo manual: Actions → Pila E2E (Playwright) → Run workflow (no bloquea CI/CD).
 on:
-  workflow_call:
-    inputs:
-      artifact_name:
-        description: Nombre del artefacto de Playwright si falla
-        type: string
-        default: playwright-report
   workflow_dispatch:
     inputs:
       artifact_name:

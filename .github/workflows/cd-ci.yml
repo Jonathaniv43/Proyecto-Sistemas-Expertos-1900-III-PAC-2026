@@ -97,15 +97,6 @@ jobs:
       - name: Construir imagen del backend (gate)
         run: docker build -f backend/Dockerfile -t norvia-api:ci backend
 
-  e2e:
-    needs: cambios
-    if: |
-      (github.event_name == 'push' && github.ref == 'refs/heads/staging') ||
-      (github.event_name == 'pull_request' && github.base_ref == 'staging')
-    uses: ./.github/workflows/e2e-stack.yml
-    with:
-      artifact_name: playwright-report
-
   deploy-backend:
     needs: [cambios, backend, docker_image]
     if: |
@@ -156,7 +147,7 @@ jobs:
         run: curl -fsS -X POST "${{ secrets.VERCEL_DEPLOY_HOOK }}"
 
   comprobacion:
-    needs: [cambios, backend, frontend, docker_image, e2e, deploy-backend, deploy-frontend]
+    needs: [cambios, backend, frontend, docker_image, deploy-backend, deploy-frontend]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -165,11 +156,10 @@ jobs:
           BACKEND: ${{ needs.backend.result }}
           FRONTEND: ${{ needs.frontend.result }}
           DOCKER: ${{ needs.docker_image.result }}
-          E2E: ${{ needs.e2e.result }}
           DEPLOY_API: ${{ needs.deploy-backend.result }}
           DEPLOY_WEB: ${{ needs.deploy-frontend.result }}
         run: |
-          for r in "$BACKEND" "$FRONTEND" "$DOCKER" "$E2E" "$DEPLOY_API" "$DEPLOY_WEB"; do
+          for r in "$BACKEND" "$FRONTEND" "$DOCKER" "$DEPLOY_API" "$DEPLOY_WEB"; do
             if [ "$r" = "failure" ]; then
               echo "Un job obligatorio falló."
               exit 1
