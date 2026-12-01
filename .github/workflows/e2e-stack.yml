@@ -73,7 +73,7 @@ jobs:
           DOTNET_ENVIRONMENT: Development
           NORVIA_E2E_SEMBRADO: "1"
         run: |
-          nohup dotnet run --project Norvia.E2E -c Release --no-build > "${{ github.workspace }}/api-e2e.log" 2>&1 &
+          nohup dotnet run --project Norvia.E2E -c Release --no-build -- --sin-semilla > "${{ github.workspace }}/api-e2e.log" 2>&1 &
           echo $! > "${{ github.workspace }}/api-e2e.pid"
           sleep 3
           for i in $(seq 1 120); do

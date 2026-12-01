@@ -5,12 +5,11 @@ namespace Norvia.E2E;
 
 public static class E2eHost
 {
-  /// <summary>
-  /// Calienta la base (migraciones ya aplicadas en CI) ejecutando los seeders una vez y sale.
-  /// El arranque largo de la API en Playwright reutiliza datos ya sembrados.
-  /// </summary>
   /// <summary>Semilla la BD y sale (paso aparte en CI antes del host en background).</summary>
   public const string PrepareFlag = "--prepare";
+
+  /// <summary>Tras <see cref="PrepareFlag"/>, no vuelve a ejecutar <c>InicializarBaseDatosAsync</c> antes de Kestrel.</summary>
+  public const string SinSemillaFlag = "--sin-semilla";
 
   public static async Task<int> Main(string[] args)
     {
@@ -20,7 +19,8 @@ public static class E2eHost
             return 0;
         }
 
-        var omitirSeed = E2eStackSettings.OmitirInicializacionAlIniciar;
+        var omitirSeed = args.Any(a => string.Equals(a, SinSemillaFlag, StringComparison.OrdinalIgnoreCase))
+            || E2eStackSettings.OmitirInicializacionAlIniciar;
         await RunAsync(omitirSeed);
         return 0;
     }
