@@ -85,10 +85,11 @@ export const obtenerPerfil = (signal: AbortSignal) =>
 ```
 
 **Sesión:**
-- El access token vive solo en memoria y el refresh token en `localStorage`.
-- El login (HU-018) llama a `sesion.guardar(respuesta)`, y el cierre de sesión a `sesion.terminar('cerrada')`.
-- Ante un 401, el cliente renueva la sesión una sola vez, aunque fallen varias peticiones a la vez, y repite la petición.
-- Si el backend rechaza el refresh, borra la sesión y avisa a quien se haya suscrito con `sesion.alTerminar(...)`. El router lo usa para volver al login.
+- El access token vive solo en memoria. El refresh va en cookie HttpOnly (el front no lo lee); Axios usa `withCredentials: true`.
+- `norvia.sesionId` en `localStorage` marca si conviene restaurar al recargar (no es un secreto).
+- El login llama a `sesion.iniciar(respuesta, empresa)`, y el cierre a `cerrarSesion()` → `POST /auth/logout` (sin body) + `sesion.terminar('cerrada')`.
+- Ante un 401, el cliente renueva con `POST /auth/refresh` (sin body) una sola vez (con un reintento si otra pestaña rotó la cookie) y repite la petición.
+- Si el backend rechaza el refresh, borra la sesión y avisa con `sesion.alTerminar(...)`. El router lo usa para volver al login.
 - Si no hay conexión, conserva la sesión: la petición falla con su error y la pantalla ofrece reintentar.
 - Un 401 del login no intenta renovar: significa credenciales inválidas.
 
@@ -158,7 +159,7 @@ useFormulario(esquema, {
 
 | Envoltorio | Para qué |
 |---|---|
-| `RutaPrivada` | Exige sesión. Sin sesión, o si vence, lleva a `/login` y recuerda a dónde volver. Al recargar, recupera la sesión con el refresh guardado. Si el backend no responde, muestra "No se pudo conectar" con "Reintentar" y no cierra la sesión. |
+| `RutaPrivada` | Exige sesión. Sin sesión, o si vence, lleva a `/login` y recuerda a dónde volver. Al recargar, si hay `sesionId` pide un access nuevo con la cookie. Si el backend no responde, muestra "No se pudo conectar" con "Reintentar" y no cierra la sesión. |
 | `RequiereRol roles={[...]}` | Va dentro de `RutaPrivada`. Sin el rol se ve igual que una ruta inexistente, para no confirmar que existe. |
 | `SoloSinSesion` | Para `/login`, `/plataforma`, `/registro` y `/verificar-cuenta`. Con sesión activa, vuelve a la ruta pedida o a `/inicio`. Solo acepta rutas internas. |
 
@@ -320,7 +321,7 @@ useFormulario(esquema, {
 - **El enlace** (`/restablecer-contrasena?token=…`, `RestablecerContrasenaPage`): funciona con o sin sesión. Pide la contraseña nueva con los requisitos de HU-114 a la vista.
   - **Errores:** "igual a la actual" se marca en el campo. Un enlace vencido, usado o incompleto (410 `auth.enlace_invalido`, o sin token) muestra "El enlace ya no sirve" y ofrece pedir otro.
   - **Al guardar:** la contraseña vale en todas las empresas y el backend cierra todas las sesiones de la cuenta. Si este navegador tenía una sesión de esa cuenta, se cierra (se comprueba renovando: si el refresh fue rechazado, termina con `contrasena_cambiada`).
-- **Motivo del cierre entre pestañas:** al terminar una sesión se guarda el motivo (`norvia.motivoFin`) antes de borrar el refresh. Así las otras pestañas también explican por qué se cerró: contraseña cambiada, sesión vencida, etc.
+- **Motivo del cierre entre pestañas:** al terminar una sesión se guarda el motivo (`norvia.motivoFin`) y se borra `norvia.sesionId`. Así las otras pestañas también explican por qué se cerró: contraseña cambiada, sesión vencida, etc.
 - **Primer ingreso con contraseña temporal** (`/cambiar-contrasena`): no cambia. Se cambia con la contraseña actual, sin correo.
 
 ## Revisar los peligros sugeridos (HU-035)

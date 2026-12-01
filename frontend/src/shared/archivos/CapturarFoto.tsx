@@ -1,7 +1,10 @@
+import { SwitchCamera } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Aviso } from '@/shared/components/ui/Aviso'
 import { Boton } from '@/shared/components/ui/Boton'
 import { CuerpoModal, Modal, PieModal } from '@/shared/components/ui/Modal'
+
+type Facing = 'environment' | 'user'
 
 interface Props {
   abierto: boolean
@@ -11,19 +14,32 @@ interface Props {
 
 /**
  * Pide la cámara del dispositivo (getUserMedia) y toma una foto. No abre el selector de archivos.
+ * Por defecto usa la trasera; en móvil se puede cambiar a la frontal.
  */
 export function CapturarFoto({ abierto, onCerrar, onCaptura }: Props) {
   const video = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const [error, setError] = useState<string>()
   const [listo, setListo] = useState(false)
+  const [facing, setFacing] = useState<Facing>('environment')
+
+  const cerrar = () => {
+    setFacing('environment')
+    onCerrar()
+  }
 
   useEffect(() => {
     if (!abierto) return
 
     let cancelado = false
 
-    const abrir = async () => {
+    const detenerStream = () => {
+      const stream = streamRef.current
+      streamRef.current = null
+      if (stream) for (const pista of stream.getTracks()) pista.stop()
+    }
+
+    const iniciarStream = async (modo: Facing) => {
       setError(undefined)
       setListo(false)
       if (!navigator.mediaDevices?.getUserMedia) {
@@ -32,13 +48,14 @@ export function CapturarFoto({ abierto, onCerrar, onCaptura }: Props) {
       }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' } },
+          video: { facingMode: { ideal: modo } },
           audio: false,
         })
         if (cancelado) {
           for (const pista of stream.getTracks()) pista.stop()
           return
         }
+        detenerStream()
         streamRef.current = stream
         const nodo = video.current
         if (nodo) {
@@ -57,15 +74,13 @@ export function CapturarFoto({ abierto, onCerrar, onCaptura }: Props) {
       }
     }
 
-    void abrir()
+    void iniciarStream(facing)
 
     return () => {
       cancelado = true
-      const stream = streamRef.current
-      streamRef.current = null
-      if (stream) for (const pista of stream.getTracks()) pista.stop()
+      detenerStream()
     }
-  }, [abierto])
+  }, [abierto, facing])
 
   const capturar = () => {
     const nodo = video.current
@@ -74,31 +89,56 @@ export function CapturarFoto({ abierto, onCerrar, onCaptura }: Props) {
     canvas.width = nodo.videoWidth
     canvas.height = nodo.videoHeight
     canvas.getContext('2d')?.drawImage(nodo, 0, 0)
-    canvas.toBlob((blob) => {
-      if (!blob) return
-      const archivo = new File([blob], `foto-${Date.now()}.jpg`, { type: 'image/jpeg' })
-      onCaptura(archivo)
-      onCerrar()
-    }, 'image/jpeg', 0.92)
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) return
+        const archivo = new File([blob], `foto-${Date.now()}.jpg`, { type: 'image/jpeg' })
+        onCaptura(archivo)
+        cerrar()
+      },
+      'image/jpeg',
+      0.92,
+    )
   }
 
+  const cambiarCamara = () => {
+    setFacing((actual) => (actual === 'environment' ? 'user' : 'environment'))
+  }
+
+  const etiquetaCambio = facing === 'environment' ? 'Cámara frontal' : 'Cámara trasera'
+  const ariaCambio =
+    facing === 'environment' ? 'Usar cámara frontal' : 'Usar cámara trasera'
+
   return (
-    <Modal abierto={abierto} titulo="Tomar foto" onCerrar={onCerrar}>
+    <Modal abierto={abierto} titulo="Tomar foto" onCerrar={cerrar}>
       <CuerpoModal>
         {error ? (
           <Aviso tipo="error">{error}</Aviso>
         ) : (
-          <video
-            ref={video}
-            playsInline
-            muted
-            className="w-full rounded-md bg-bg-subtle"
-            aria-label="Vista de la cámara"
-          />
+          <div className="grid gap-2">
+            <div className="flex justify-end">
+              <Boton
+                variante="secundario"
+                disabled={!listo}
+                onClick={cambiarCamara}
+                aria-label={ariaCambio}
+              >
+                <SwitchCamera aria-hidden size={16} strokeWidth={1.5} />
+                {etiquetaCambio}
+              </Boton>
+            </div>
+            <video
+              ref={video}
+              playsInline
+              muted
+              className="w-full rounded-md bg-bg-subtle"
+              aria-label="Vista de la cámara"
+            />
+          </div>
         )}
       </CuerpoModal>
       <PieModal>
-        <Boton variante="secundario" onClick={onCerrar}>
+        <Boton variante="secundario" onClick={cerrar}>
           Cancelar
         </Boton>
         <Boton disabled={!listo || Boolean(error)} onClick={capturar}>

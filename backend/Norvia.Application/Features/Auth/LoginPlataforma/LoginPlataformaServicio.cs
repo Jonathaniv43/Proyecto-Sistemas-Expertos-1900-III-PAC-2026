@@ -16,7 +16,7 @@ public sealed class LoginPlataformaServicio(
     IReloj reloj,
     EmisorSesion emisor) : IServicioCasoDeUso
 {
-    public async Task<Resultado<SesionResponseDto>> EjecutarAsync(LoginPlataformaRequestDto request, CancellationToken cancellationToken)
+    public async Task<Resultado<SesionEmitidaDto>> EjecutarAsync(LoginPlataformaRequestDto request, CancellationToken cancellationToken)
     {
         var acceso = await repo.BuscarAccesoAsync(request.Email.Trim().ToLowerInvariant(), cancellationToken);
         if (acceso is null || !acceso.Verificado || !hasher.Verificar(acceso, request.Password))
@@ -28,10 +28,10 @@ public sealed class LoginPlataformaServicio(
 
         var ahora = await reloj.AhoraAsync(cancellationToken);
         var sesion = new SesionToken(acceso.Id, TipoSesion.Plataforma, null, null, staff.RolStaffPlataforma.Codigo, acceso.Email, acceso.PasswordHash is not null);
-        var (fila, respuesta) = emisor.Emitir(sesion, ahora);
+        var (fila, emitida) = emisor.Emitir(sesion, ahora);
 
         repo.AgregarRefresh(fila);
         await uow.GuardarCambiosAsync(cancellationToken);
-        return respuesta;
+        return emitida;
     }
 }

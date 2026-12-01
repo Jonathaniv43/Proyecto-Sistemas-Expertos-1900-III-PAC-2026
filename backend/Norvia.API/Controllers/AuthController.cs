@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Norvia.API.Extensiones;
+using Norvia.Application.Common.Resultados;
+using Norvia.Application.Features.Auth;
 using Norvia.Application.Features.Auth.CerrarSesion;
-using Norvia.Application.Features.Auth.CerrarSesion.DTOs;
 using Norvia.Application.Features.Auth.DTOs;
 using Norvia.Application.Features.Auth.ConfirmarCambioContrasena;
 using Norvia.Application.Features.Auth.ConfirmarCambioContrasena.DTOs;
@@ -27,9 +29,9 @@ using Norvia.Application.Features.Auth.LoginPlataforma.DTOs;
 using Norvia.Application.Features.Auth.ReenviarVerificacionCuenta;
 using Norvia.Application.Features.Auth.ReenviarVerificacionCuenta.DTOs;
 using Norvia.Application.Features.Auth.RefrescarSesion;
-using Norvia.Application.Features.Auth.RefrescarSesion.DTOs;
 using Norvia.Application.Features.Auth.VerificarCuenta;
 using Norvia.Application.Features.Auth.VerificarCuenta.DTOs;
+using Norvia.Infrastructure.Opciones;
 
 namespace Norvia.API.Controllers;
 
@@ -44,8 +46,12 @@ public sealed class AuthController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> LoginEmpresa(
-        LoginEmpresaRequestDto request, [FromServices] LoginEmpresaServicio servicio, CancellationToken cancellationToken) =>
-        (await servicio.EjecutarAsync(request, cancellationToken)).AHttp(this);
+        LoginEmpresaRequestDto request,
+        [FromServices] LoginEmpresaServicio servicio,
+        [FromServices] IOptions<CookiesOpciones> cookies,
+        [FromServices] IOptions<JwtOpciones> jwt,
+        CancellationToken cancellationToken) =>
+        (await servicio.EjecutarAsync(request, cancellationToken)).AHttpSesion(this, cookies, jwt);
 
     /// <summary>
     /// D29, HU-119/120: canjea el código de Microsoft (OAuth con PKCE) y devuelve un token de identidad de corta
@@ -96,9 +102,12 @@ public sealed class AuthController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> LoginEmpresaMicrosoft(
-        LoginEmpresaMicrosoftRequestDto request, [FromServices] LoginEmpresaMicrosoftServicio servicio,
+        LoginEmpresaMicrosoftRequestDto request,
+        [FromServices] LoginEmpresaMicrosoftServicio servicio,
+        [FromServices] IOptions<CookiesOpciones> cookies,
+        [FromServices] IOptions<JwtOpciones> jwt,
         CancellationToken cancellationToken) =>
-        (await servicio.EjecutarAsync(request, cancellationToken)).AHttp(this);
+        (await servicio.EjecutarAsync(request, cancellationToken)).AHttpSesion(this, cookies, jwt);
 
     /// <summary>HU-120, RN-83: vincula Microsoft a una cuenta con contraseña, confirmando esa contraseña. Anónimo.</summary>
     [AllowAnonymous]
@@ -118,25 +127,49 @@ public sealed class AuthController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> LoginPlataforma(
-        LoginPlataformaRequestDto request, [FromServices] LoginPlataformaServicio servicio, CancellationToken cancellationToken) =>
-        (await servicio.EjecutarAsync(request, cancellationToken)).AHttp(this);
+        LoginPlataformaRequestDto request,
+        [FromServices] LoginPlataformaServicio servicio,
+        [FromServices] IOptions<CookiesOpciones> cookies,
+        [FromServices] IOptions<JwtOpciones> jwt,
+        CancellationToken cancellationToken) =>
+        (await servicio.EjecutarAsync(request, cancellationToken)).AHttpSesion(this, cookies, jwt);
 
+    /// <summary>Rota el refresh desde la cookie HttpOnly. Body vacío.</summary>
     [AllowAnonymous]
     [HttpPost("refresh")]
     [ProducesResponseType(typeof(SesionResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Refrescar(
-        RefrescarSesionRequestDto request, [FromServices] RefrescarSesionServicio servicio, CancellationToken cancellationToken) =>
-        (await servicio.EjecutarAsync(request, cancellationToken)).AHttp(this);
+        [FromServices] RefrescarSesionServicio servicio,
+        [FromServices] IOptions<CookiesOpciones> cookies,
+        [FromServices] IOptions<JwtOpciones> jwt,
+        CancellationToken cancellationToken)
+    {
+        var refresh = Request.LeerRefresh(cookies.Value);
+        if (string.IsNullOrWhiteSpace(refresh))
+        {
+            Response.BorrarRefresh(cookies.Value);
+            return ((Resultado)Errores.SesionInvalida).AHttp(this);
+        }
 
+        return (await servicio.EjecutarAsync(refresh, cancellationToken))
+            .AHttpSesion(this, cookies, jwt, borrarCookieSiFalla: true);
+    }
+
+    /// <summary>Cierra la sesión: borra el refresh en BD (si hay cookie) y siempre quita la cookie. Body vacío.</summary>
     [AllowAnonymous]
     [HttpPost("logout")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> CerrarSesion(
-        CerrarSesionRequestDto request, [FromServices] CerrarSesionServicio servicio, CancellationToken cancellationToken) =>
-        (await servicio.EjecutarAsync(request, cancellationToken)).AHttp(this);
+        [FromServices] CerrarSesionServicio servicio,
+        [FromServices] IOptions<CookiesOpciones> cookies,
+        CancellationToken cancellationToken)
+    {
+        var refresh = Request.LeerRefresh(cookies.Value);
+        await servicio.EjecutarAsync(refresh, cancellationToken);
+        Response.BorrarRefresh(cookies.Value);
+        return NoContent();
+    }
 
     /// <summary>
     /// Cambia la contraseña de la sesión (HU-114; también el primer ingreso con contraseña temporal).

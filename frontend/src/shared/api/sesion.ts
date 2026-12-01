@@ -2,21 +2,21 @@
  * Dónde vive la sesión en el navegador.
  *
  * - Access token: solo en memoria (dura minutos; se pierde al recargar y se renueva con el refresh).
- * - Refresh token: en localStorage, para sobrevivir recargas y pestañas nuevas. Rota en cada uso
- *   y se borra al cerrar sesión (RN-66).
+ * - Refresh token: cookie HttpOnly que pone el backend (JavaScript no la lee). Se reenvía con
+ *   withCredentials en Axios.
+ * - norvia.sesionId: marca en localStorage (no es secreto) para saber si conviene restaurar al
+ *   recargar y para sincronizar pestañas.
  *
  * Los datos de la persona (tipo de sesión, rol, vínculo) se leen del access token. Solo sirven para
  * decidir qué mostrar: quien autoriza de verdad es el backend.
  *
- * Una empresa por navegador (HU-019): todas las pestañas comparten el refresh. Si en otra pestaña se
- * inicia sesión en otra empresa (o con otra persona), esta pestaña cierra la suya con motivo
- * `reemplazada`, para que nunca se mezclen datos de dos empresas.
+ * Una empresa por navegador (HU-019): si en otra pestaña se inicia sesión en otra empresa (cambia
+ * el sesionId), esta pestaña cierra la suya con motivo `reemplazada`.
  */
 
-/** Respuesta de login y refresh (SesionResponseDto del backend). */
+/** Respuesta de login y refresh (SesionResponseDto del backend). El refresh va en Set-Cookie. */
 export interface SesionResponse {
   accessToken: string
-  refreshToken: string
   /** Segundos de vida del access token. */
   expiresIn: number
 }
@@ -52,7 +52,6 @@ export interface UsuarioSesion {
   empresa: EmpresaSesion | null
 }
 
-const CLAVE_REFRESH = 'norvia.refreshToken'
 /** Identifica cada inicio de sesión: cambia al iniciar sesión, no al renovar. */
 const CLAVE_SESION_ID = 'norvia.sesionId'
 const CLAVE_EMPRESA = 'norvia.empresa'
@@ -66,16 +65,6 @@ let usuario: UsuarioSesion | null = null
 const oyentesFin = new Set<(motivo: MotivoFinSesion) => void>()
 const oyentesCambio = new Set<() => void>()
 
-// localStorage puede no estar disponible (modo privado, almacenamiento bloqueado): la app sigue
-// funcionando, solo que la sesión no sobrevive a una recarga.
-function leerRefresh(): string | null {
-  try {
-    return localStorage.getItem(CLAVE_REFRESH)
-  } catch {
-    return null
-  }
-}
-
 function escribir(clave: string, valor: string | null) {
   try {
     if (valor) localStorage.setItem(clave, valor)
@@ -84,8 +73,6 @@ function escribir(clave: string, valor: string | null) {
     // sin almacenamiento persistente
   }
 }
-
-const escribirRefresh = (valor: string | null) => escribir(CLAVE_REFRESH, valor)
 
 function leer(clave: string): string | null {
   try {
@@ -138,12 +125,12 @@ const avisarCambio = () => oyentesCambio.forEach((oyente) => oyente())
 
 export const sesion = {
   obtenerAccessToken: () => accessToken,
-  obtenerRefreshToken: leerRefresh,
-  hayRefresh: () => leerRefresh() !== null,
+  /** Hay marca de sesión (sesionId); la cookie HttpOnly la manda el navegador al renovar. */
+  haySesionPersistida: () => leer(CLAVE_SESION_ID) !== null,
   /** Persona de la sesión actual, o null si no hay access token. Mismo objeto hasta que cambie. */
   obtenerUsuario: () => usuario,
 
-  /** Inicio de sesión: guarda los tokens y marca un inicio nuevo (las demás pestañas lo notan). */
+  /** Inicio de sesión: guarda el access y marca un inicio nuevo (las demás pestañas lo notan). */
   iniciar(respuesta: SesionResponse, empresa: EmpresaSesion | null) {
     empresaTerminada = null
     escribir(CLAVE_MOTIVO_FIN, null)
@@ -152,27 +139,23 @@ export const sesion = {
     escribir(CLAVE_EMPRESA, empresa ? JSON.stringify(empresa) : null)
     accessToken = respuesta.accessToken
     usuario = usuarioDe(respuesta.accessToken)
-    escribirRefresh(respuesta.refreshToken)
     avisarCambio()
   },
 
   /**
-   * Renovación: guarda los tokens nuevos. Si el refresh guardado ya era de otra sesión (otra pestaña
-   * inició sesión en otra empresa), no los usa: termina esta sesión y devuelve false.
+   * Renovación: guarda el access nuevo. Si el access es de otra sesión (otra pestaña inició sesión
+   * en otra empresa), no lo usa: termina esta sesión y devuelve false.
    */
   renovar(respuesta: SesionResponse): boolean {
     const nuevo = usuarioDe(respuesta.accessToken)
     const otraSesion = usuario !== null && (nuevo?.vinculoId !== usuario.vinculoId || nuevo?.tipo !== usuario.tipo)
     if (otraSesion) {
-      // El refresh nuevo pertenece a la otra pestaña: se conserva para ella.
-      escribirRefresh(respuesta.refreshToken)
       this.terminar('reemplazada', { conservarAlmacenamiento: true })
       return false
     }
     sesionIdPropio = leer(CLAVE_SESION_ID)
     accessToken = respuesta.accessToken
     usuario = nuevo
-    escribirRefresh(respuesta.refreshToken)
     avisarCambio()
     return true
   },
@@ -197,9 +180,7 @@ export const sesion = {
     accessToken = null
     usuario = null
     if (!conservarAlmacenamiento) {
-      // Antes de borrar el refresh: al notarlo, las otras pestañas leen el motivo (p. ej. contraseña cambiada).
       escribir(CLAVE_MOTIVO_FIN, motivo)
-      escribirRefresh(null)
       escribir(CLAVE_SESION_ID, null)
       escribir(CLAVE_EMPRESA, null)
       sesionIdPropio = null
@@ -229,13 +210,12 @@ export const sesion = {
 }
 
 // Lo que hacen otras pestañas:
-// - cierran sesión (borran el refresh): esta pestaña también la cierra, con el mismo motivo;
+// - cierran sesión (sesionId → null): esta pestaña también la cierra, con el mismo motivo;
 // - inician sesión (cambia el id de sesión): esta pestaña cierra la suya sin borrar la nueva.
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (evento) => {
     if (accessToken === null) return
-    const borrado = evento.key === null || (evento.key === CLAVE_REFRESH && evento.newValue === null)
-    if (borrado) {
+    if (evento.key === CLAVE_SESION_ID && evento.newValue === null) {
       const motivo = leer(CLAVE_MOTIVO_FIN) as MotivoFinSesion | null
       sesion.terminar(motivo && MOTIVOS_FIN.includes(motivo) ? motivo : 'cerrada', { conservarAlmacenamiento: true })
       return
