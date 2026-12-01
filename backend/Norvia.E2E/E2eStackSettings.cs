@@ -31,7 +31,22 @@ internal static class E2eStackSettings
             ? "Host=localhost;Port=5432;Database=norvia_e2e;Username=norvia;Password=norvia_e2e"
             : Environment.GetEnvironmentVariable("E2E_POSTGRES_CONNECTION")!.Trim();
 
-    public static IReadOnlyDictionary<string, string?> Configuracion => new Dictionary<string, string?>
+    /// <summary>
+    /// Tras <c>--prepare</c> en CI (<c>NORVIA_E2E_SEMBRADO=1</c>), el host largo no vuelve a ejecutar seeders
+    /// antes de abrir Kestrel (Program.cs).
+    /// </summary>
+    public static bool OmitirInicializacionAlIniciar =>
+        string.Equals(Environment.GetEnvironmentVariable("NORVIA_E2E_SEMBRADO"), "1", StringComparison.Ordinal);
+
+    public static IReadOnlyDictionary<string, string?> ConfiguracionParaHost(bool omitirInicializacionDb)
+    {
+        var config = new Dictionary<string, string?>(ConfiguracionBase);
+        if (omitirInicializacionDb)
+            config["BaseDatos:OmitirInicializacionAlIniciar"] = "true";
+        return config;
+    }
+
+    private static IReadOnlyDictionary<string, string?> ConfiguracionBase => new Dictionary<string, string?>
     {
         ["ConnectionStrings:PostgresConnection"] = Postgres,
         ["Jwt:Key"] = "e2e-jwt-key-norvia-minimo-32-caracteres!!",
@@ -67,4 +82,6 @@ internal static class E2eStackSettings
         ["Microsoft:Tenant"] = "common",
         ["Microsoft:RedirectUris"] = "http://localhost:4173/auth/microsoft/callback",
     };
+
+    public static IReadOnlyDictionary<string, string?> Configuracion => ConfiguracionParaHost(OmitirInicializacionAlIniciar);
 }

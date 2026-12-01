@@ -9,6 +9,7 @@ public static class E2eHost
   /// Calienta la base (migraciones ya aplicadas en CI) ejecutando los seeders una vez y sale.
   /// El arranque largo de la API en Playwright reutiliza datos ya sembrados.
   /// </summary>
+  /// <summary>Semilla la BD y sale (paso aparte en CI antes del host en background).</summary>
   public const string PrepareFlag = "--prepare";
 
   public static async Task<int> Main(string[] args)
@@ -19,20 +20,21 @@ public static class E2eHost
             return 0;
         }
 
-        await RunAsync();
+        var omitirSeed = E2eStackSettings.OmitirInicializacionAlIniciar;
+        await RunAsync(omitirSeed);
         return 0;
     }
 
     public static Task PrepareAsync()
     {
         Console.WriteLine("Norvia E2E: preparando base (seeders)...");
-        using var factory = new E2eWebApplicationFactory();
+        using var factory = new E2eWebApplicationFactory(omitirInicializacionDb: false);
         using var _ = factory.CreateClient();
         Console.WriteLine("Norvia E2E: base lista.");
         return Task.CompletedTask;
     }
 
-    public static async Task RunAsync()
+    public static async Task RunAsync(bool omitirInicializacionDb = false)
     {
         var rutaCorreos = E2eStackSettings.CorreosJsonlPath;
         if (File.Exists(rutaCorreos))
@@ -40,8 +42,10 @@ public static class E2eHost
 
         Console.WriteLine($"Norvia E2E: API en {E2eStackSettings.ApiBaseUrl}");
         Console.WriteLine($"Captura de correos: {rutaCorreos}");
+        if (omitirInicializacionDb)
+            Console.WriteLine("Norvia E2E: semilla ya aplicada; Kestrel sin re-ejecutar seeders.");
 
-        using var factory = new E2eWebApplicationFactory();
+        using var factory = new E2eWebApplicationFactory(omitirInicializacionDb);
         _ = factory.CreateClient();
         var host = factory.Services.GetRequiredService<IHost>();
         await host.WaitForShutdownAsync();

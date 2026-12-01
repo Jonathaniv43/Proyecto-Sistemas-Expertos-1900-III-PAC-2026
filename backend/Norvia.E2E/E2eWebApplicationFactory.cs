@@ -9,10 +9,15 @@ namespace Norvia.E2E;
 
 internal sealed class E2eWebApplicationFactory : WebApplicationFactory<global::Program>
 {
+    private readonly bool _omitirInicializacionDb;
+
+    public E2eWebApplicationFactory(bool omitirInicializacionDb = false) =>
+        _omitirInicializacionDb = omitirInicializacionDb;
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
-        foreach (var (clave, valor) in E2eStackSettings.Configuracion)
+        foreach (var (clave, valor) in E2eStackSettings.ConfiguracionParaHost(_omitirInicializacionDb))
             builder.UseSetting(clave, valor);
 
         builder.UseKestrel();
