@@ -11,8 +11,28 @@ pnpm install
 pnpm dev       # servidor de desarrollo (http://localhost:5173)
 pnpm build     # chequeo de tipos + build de producción en dist/
 pnpm lint      # ESLint
+pnpm test      # Vitest (jsdom; sin API ni Docker)
+pnpm test:watch
 pnpm preview   # sirve el build
+pnpm exec playwright test   # E2E (requiere API + Postgres; ver e2e/README.md)
 ```
+
+### Flujos críticos (qué prueba cada capa)
+
+| ID | Flujo | Vitest | Playwright (contenedores, antes de staging) |
+|----|--------|--------|-----------------------------------------------|
+| F1 | RTN → login `?empresa=` | esquemas login, `ultimaEmpresa`, `destinoSeguro` | `e2e/auth-login-empresa.spec.ts` |
+| F2 | Sesión / refresh | `sesion` iniciar/renovar/terminar, `extraerError` | `e2e/auth-sesion-refresh.spec.ts` |
+| F3 | Crear riesgo | `nuevoRiesgoEsquema` | `e2e/riesgo-crear.spec.ts` |
+| F4 | Encuesta crear + responder | `nuevaEncuesta`, `respuesta` | `e2e/encuesta-crear-responder.spec.ts` |
+
+Vitest no usa contenedores. Los hooks de Render/Vercel se disparan tras `backend`/`frontend`/`docker_image` en push (sin Playwright en el pipeline).
+
+### GitHub Actions y protección de ramas
+
+En **cada** push/PR a `main` o `staging` (según paths): `backend`, `frontend` y `docker_image`. **`deploy`** en push a `staging` o `main`. **Playwright no forma parte de CI/CD** (evita bloquear merges); opcional: Actions → **Pila E2E (Playwright)** → Run workflow.
+
+**Branch protection (configuración en GitHub):** exigir `backend`, `frontend`, `docker_image` (y deploy si aplica); **quitar `e2e`/`stack`** si aún figuraba en `staging`. El secret `VERCEL_DEPLOY_HOOK` ya vive en los environments; `vercel.json` tiene `git.deploymentEnabled: false` para que solo el hook despliegue.
 
 ### API local
 
@@ -33,15 +53,25 @@ src/
 │   ├── sesion/     estado de la sesión para React: useSesion, SiRol, ROLES, cerrarSesion
 │   ├── validacion/ configuración de Zod y reglas reutilizables (espejo de FluentValidation)
 │   └── styles/     index.css (entrada) y theme.css (tokens del design system)
-└── features/
-    └── <modulo>/   landing, auth, empresas, vinculos, encuestas…
-        ├── api/         llamadas HTTP de la feature
-        ├── components/
-        ├── hooks/
-        ├── pages/
-        ├── schemas/     esquemas Zod (espejo de los validadores del backend)
-        └── types/
+├── features/
+│   └── <modulo>/   landing, auth, empresas, vinculos, encuestas…
+│       ├── api/         llamadas HTTP de la feature
+│       ├── components/
+│       ├── hooks/
+│       ├── pages/
+│       ├── schemas/     esquemas Zod (espejo de los validadores del backend)
+│       └── types/
+└── test/           Vitest unitarias (juntas; no junto al código de producción)
+    ├── setup.ts
+    ├── jwt.ts
+    ├── auth/
+    ├── api/
+    ├── sesion/
+    ├── riesgos/
+    └── encuestas/
 ```
+
+Las E2E de Playwright viven en `e2e/` (raíz de `frontend/`), aparte de Vitest.
 
 Las subcarpetas de cada feature se crean cuando hacen falta, no vacías.
 

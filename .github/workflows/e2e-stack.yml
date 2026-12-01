@@ -1,0 +1,152 @@
+name: Pila E2E (Playwright)
+
+# Solo manual: Actions → Pila E2E (Playwright) → Run workflow (no bloquea CI/CD).
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_name:
+        description: Nombre del artefacto de Playwright si falla
+        type: string
+        default: playwright-report-manual
+
+jobs:
+  stack:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: norvia
+          POSTGRES_PASSWORD: norvia_e2e
+          POSTGRES_DB: norvia_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U norvia -d norvia_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Descargar el código del repo
+        uses: actions/checkout@v4
+
+      - name: Instalar el SDK de .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.401'
+
+      - name: Restaurar e instalar dotnet-ef
+        working-directory: backend
+        run: |
+          dotnet restore Norvia.slnx
+          dotnet tool restore
+          dotnet tool install --global dotnet-ef --version 10.0.14
+          echo "$HOME/.dotnet/tools" >> $GITHUB_PATH
+
+      - name: Aplicar migraciones (Postgres del job)
+        working-directory: backend
+        env:
+          # NorviaDbContextFactory solo lee la variable; --connection no alcanza para crear el contexto.
+          ConnectionStrings__PostgresConnection: Host=localhost;Port=5432;Database=norvia_e2e;Username=norvia;Password=norvia_e2e
+        run: >
+          dotnet ef database update -p Norvia.Infrastructure -s Norvia.API
+          --connection "Host=localhost;Port=5432;Database=norvia_e2e;Username=norvia;Password=norvia_e2e"
+
+      - name: Compilar host E2E
+        working-directory: backend
+        run: dotnet build Norvia.E2E/Norvia.E2E.csproj -c Release
+
+      - name: Sembrar catálogos E2E (bloqueante; sin health check)
+        working-directory: backend
+        timeout-minutes: 15
+        env:
+          DOTNET_ENVIRONMENT: Development
+        run: dotnet run --project Norvia.E2E -c Release --no-build -- --prepare
+
+      - name: Arrancar API E2E (solo host; seed ya en BD)
+        working-directory: backend
+        env:
+          DOTNET_ENVIRONMENT: Development
+        run: |
+          nohup dotnet run --project Norvia.E2E -c Release --no-build -- --sin-semilla > "${{ github.workspace }}/api-e2e.log" 2>&1 &
+          echo $! > "${{ github.workspace }}/api-e2e.pid"
+          sleep 2
+          for i in $(seq 1 90); do
+            if curl -fsS "http://127.0.0.1:5167/health" >/dev/null; then
+              echo "API E2E lista (intento $i)"
+              exit 0
+            fi
+            if ! kill -0 "$(cat "${{ github.workspace }}/api-e2e.pid")" 2>/dev/null; then
+              echo "El proceso Norvia.E2E terminó antes de exponer /health"
+              cat "${{ github.workspace }}/api-e2e.log" || true
+              exit 1
+            fi
+            sleep 2
+          done
+          echo "La API E2E no respondió a tiempo"
+          tail -n 80 "${{ github.workspace }}/api-e2e.log" || true
+          exit 1
+
+      - name: Instalar pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.4
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Instalar dependencias del front
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: Build del front (preview)
+        working-directory: frontend
+        run: pnpm build
+        env:
+          VITE_MICROSOFT_CLIENT_ID: e2e-placeholder
+          VITE_API_PROXY: http://127.0.0.1:5167
+
+      - name: Arrancar vite preview
+        working-directory: frontend
+        env:
+          VITE_API_PROXY: http://127.0.0.1:5167
+        run: |
+          nohup pnpm exec vite preview --host 127.0.0.1 --port 4173 > "${{ github.workspace }}/preview-e2e.log" 2>&1 &
+          echo $! > "${{ github.workspace }}/preview-e2e.pid"
+          for i in $(seq 1 30); do
+            if curl -fsS "http://127.0.0.1:4173/" >/dev/null; then
+              echo "Preview listo"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "${{ github.workspace }}/preview-e2e.log" || true
+          exit 1
+
+      - name: Instalar Playwright Chromium
+        working-directory: frontend
+        run: pnpm exec playwright install chromium --with-deps
+
+      - name: Correr E2E
+        working-directory: frontend
+        run: pnpm exec playwright test
+
+      - name: Subir capturas si falló
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          if-no-files-found: ignore
+
+      - name: Logs de API si falló
+        if: failure()
+        run: |
+          test -f "${{ github.workspace }}/api-e2e.log" && tail -n 120 "${{ github.workspace }}/api-e2e.log" || echo "(sin api-e2e.log)"
+          test -f "${{ github.workspace }}/preview-e2e.log" && tail -n 80 "${{ github.workspace }}/preview-e2e.log" || echo "(sin preview-e2e.log)"
