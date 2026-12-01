@@ -9,7 +9,7 @@ Todo queda **en código**, no en `.env` de la API:
 | Pieza | Ubicación |
 |--------|-----------|
 | API de prueba (JWT/CORS fijos, JSONL en `e2e/correos.jsonl`) | `backend/Norvia.E2E/` |
-| URL API y ruta del JSONL | `e2e/helpers/api.ts` (mismo archivo que `E2eStackSettings`; no se commitea) |
+| URL API, login (cookie refresh) y ruta del JSONL | `e2e/helpers/api.ts` |
 | CI | `.github/workflows/e2e-stack.yml` (también **Run workflow** en GitHub, sin `cd-ci`) |
 
 Arranque local:

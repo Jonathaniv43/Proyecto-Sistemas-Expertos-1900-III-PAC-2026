@@ -25,8 +25,11 @@ internal static class E2eStackSettings
         }
     }
 
-    public const string Postgres =
-        "Host=localhost;Port=5432;Database=norvia_e2e;Username=norvia;Password=norvia_e2e";
+    /// <summary>En CI es 5432; en local podés usar <c>E2E_POSTGRES_CONNECTION</c> (p. ej. puerto 5434).</summary>
+    public static string Postgres =>
+        string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("E2E_POSTGRES_CONNECTION"))
+            ? "Host=localhost;Port=5432;Database=norvia_e2e;Username=norvia;Password=norvia_e2e"
+            : Environment.GetEnvironmentVariable("E2E_POSTGRES_CONNECTION")!.Trim();
 
     public static IReadOnlyDictionary<string, string?> Configuracion => new Dictionary<string, string?>
     {
@@ -38,6 +41,13 @@ internal static class E2eStackSettings
         ["Jwt:RefreshDias"] = "1",
         ["EmpresaId:Key"] = "e2e-empresa-id-key-32chars-min!!",
         ["Cors:Origenes"] = "http://localhost:4173,http://127.0.0.1:4173",
+        ["Cookies:RefreshName"] = "norvia_refresh",
+        ["Cookies:AccessName"] = "norvia_access",
+        ["Cookies:Domain"] = "127.0.0.1",
+        ["Cookies:Path"] = "/",
+        ["Cookies:SameSite"] = "Lax",
+        ["Cookies:Secure"] = "false",
+        ["Cookies:HttpOnly"] = "true",
         ["StaffSeed:Email"] = "staff@pruebas.norvia",
         ["StaffSeed:Password"] = "Staff#Pruebas2026",
         ["CatalogoSst:Cargar"] = "true",
