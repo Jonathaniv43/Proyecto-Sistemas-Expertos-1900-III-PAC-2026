@@ -5,7 +5,7 @@ import { router } from './router'
 
 /** Punto de entrada de la app: aquí se agregan los providers globales. */
 export function App() {
-  // Al abrir o recargar, recupera la sesión con el refresh guardado (si lo hay).
+  // Al abrir o recargar, si hay sesionId pide un access nuevo (la cookie HttpOnly viaja sola).
   useEffect(() => {
     void restaurarSesion()
   }, [])

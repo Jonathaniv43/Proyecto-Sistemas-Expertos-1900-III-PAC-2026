@@ -32,6 +32,10 @@ public sealed class NorviaApiFactory : WebApplicationFactory<Program>, IAsyncLif
     /// <summary>Hace de Microsoft: cada prueba registra la identidad que quiere recibir (D29).</summary>
     public ProveedorIdentidadFalso Microsoft { get; } = new();
 
+    /// <summary>Cliente que guarda y reenvía cookies (refresh HttpOnly en login/refresh/logout).</summary>
+    public HttpClient CreateClientConCookies() =>
+        CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = true });
+
     public async Task InitializeAsync()
     {
         await _postgres.StartAsync();
@@ -56,6 +60,13 @@ public sealed class NorviaApiFactory : WebApplicationFactory<Program>, IAsyncLif
         builder.UseSetting("Jwt:Audience", "norvia-pruebas");
         builder.UseSetting("Jwt:AccessMinutos", "15");
         builder.UseSetting("Jwt:RefreshDias", "1");
+        builder.UseSetting("Cookies:RefreshName", "norvia_refresh");
+        builder.UseSetting("Cookies:AccessName", "norvia_access");
+        builder.UseSetting("Cookies:Domain", "localhost");
+        builder.UseSetting("Cookies:Path", "/");
+        builder.UseSetting("Cookies:SameSite", "Lax");
+        builder.UseSetting("Cookies:Secure", "false");
+        builder.UseSetting("Cookies:HttpOnly", "true");
         builder.UseSetting("EmpresaId:Key", Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
         builder.UseSetting("Cors:Origenes", OrigenFrontend);
         builder.UseSetting("StaffSeed:Email", StaffEmail);

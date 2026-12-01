@@ -5,8 +5,9 @@ import { sesion, type SesionResponse } from './sesion'
  * Cliente HTTP único de la app. Las features llaman a la API solo a través de `api`.
  *
  * - Adjunta el access token como `Authorization: Bearer`.
- * - Ante un 401 renueva la sesión con el refresh token (una sola renovación aunque fallen
- *   varias peticiones a la vez) y repite la petición una vez.
+ * - Envía cookies (withCredentials) para el refresh HttpOnly.
+ * - Ante un 401 renueva la sesión con POST /auth/refresh (sin body; la cookie sale sola) y
+ *   repite la petición una vez.
  * - Si el backend rechaza el refresh, termina la sesión local con motivo `expirada`; si no hay
  *   conexión, la conserva y la petición falla con su error.
  *
@@ -17,10 +18,10 @@ import { sesion, type SesionResponse } from './sesion'
 const baseURL = import.meta.env.VITE_API_URL ?? '/api'
 const TIEMPO_LIMITE_MS = 20_000
 
-export const api = axios.create({ baseURL, timeout: TIEMPO_LIMITE_MS })
+export const api = axios.create({ baseURL, timeout: TIEMPO_LIMITE_MS, withCredentials: true })
 
 /** Cliente sin interceptores, solo para renovar la sesión (evita ciclos de 401 → refresh → 401). */
-const clienteRefresh = axios.create({ baseURL, timeout: TIEMPO_LIMITE_MS })
+const clienteRefresh = axios.create({ baseURL, timeout: TIEMPO_LIMITE_MS, withCredentials: true })
 
 /** Rutas donde un 401 significa "credenciales inválidas", no "sesión vencida". */
 const RUTAS_SIN_RENOVACION = ['/auth/login/', '/auth/refresh', '/auth/logout']
@@ -40,16 +41,16 @@ api.interceptors.request.use((config) => {
  * - `renovada`: hay access token nuevo.
  * - `rechazada`: el backend no aceptó el refresh (vencido, revocado o no hay): la sesión terminó.
  * - `sin_conexion`: no se pudo hablar con el backend (red, caída, 5xx): la sesión NO se cierra.
- * - `reemplazada`: el refresh guardado es de otra sesión (otra pestaña entró a otra empresa); esta
+ * - `reemplazada`: el access renovado es de otra sesión (otra pestaña entró a otra empresa); esta
  *   sesión ya terminó con ese motivo.
  */
 export type ResultadoRenovacion = 'renovada' | 'rechazada' | 'sin_conexion' | 'reemplazada'
 
 let renovacionEnCurso: Promise<ResultadoRenovacion> | null = null
 
-async function pedirRefresh(refreshToken: string): Promise<ResultadoRenovacion> {
+async function pedirRefresh(): Promise<ResultadoRenovacion> {
   try {
-    const { data } = await clienteRefresh.post<SesionResponse>('/auth/refresh', { refreshToken })
+    const { data } = await clienteRefresh.post<SesionResponse>('/auth/refresh')
     return sesion.renovar(data) ? 'renovada' : 'reemplazada'
   } catch (error) {
     const status = axios.isAxiosError(error) ? error.response?.status : undefined
@@ -58,15 +59,10 @@ async function pedirRefresh(refreshToken: string): Promise<ResultadoRenovacion> 
 }
 
 async function renovar(): Promise<ResultadoRenovacion> {
-  const usado = sesion.obtenerRefreshToken()
-  if (!usado) return 'rechazada'
-
-  const resultado = await pedirRefresh(usado)
-  if (resultado !== 'rechazada') return resultado
-
-  // Otra pestaña pudo rotar el refresh mientras tanto: si cambió, se intenta con el nuevo.
-  const actual = sesion.obtenerRefreshToken()
-  return actual !== null && actual !== usado ? pedirRefresh(actual) : 'rechazada'
+  const primero = await pedirRefresh()
+  if (primero !== 'rechazada') return primero
+  // Otra pestaña pudo rotar el refresh: el navegador ya tiene la cookie nueva.
+  return pedirRefresh()
 }
 
 /** Renueva la sesión una sola vez aunque la pidan varias peticiones a la vez. */
@@ -85,8 +81,7 @@ api.interceptors.response.use(undefined, async (error: AxiosError) => {
     throw error
   }
 
-  // Sin refresh guardado no hay nada que renovar (p. ej. nunca inició sesión).
-  if (!sesion.hayRefresh()) throw error
+  if (!sesion.haySesionPersistida()) throw error
 
   const resultado = await renovarSesion()
   if (resultado === 'renovada') {

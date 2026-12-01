@@ -44,6 +44,11 @@ public static class DependencyInjection
             .Validate(o => !string.IsNullOrWhiteSpace(o.Key), "Falta Jwt__Key.")
             .Validate(o => o.AccessMinutos > 0 && o.RefreshDias > 0, "Jwt__AccessMinutos y Jwt__RefreshDias deben ser > 0.")
             .ValidateOnStart();
+        services.AddOptions<CookiesOpciones>()
+            .Bind(configuration.GetSection(CookiesOpciones.Seccion))
+            .Validate(o => o.EsValida(),
+                "Cookies__*: RefreshName y Domain (solo hostname, sin https://) son obligatorios; si SameSite=none, Secure debe ser true.")
+            .ValidateOnStart();
         services.AddOptions<CifradoOpciones>()
             .Bind(configuration.GetSection(CifradoOpciones.Seccion))
             .Validate(o => !string.IsNullOrWhiteSpace(o.Key), "Falta EmpresaId__Key en el entorno.")
@@ -53,6 +58,7 @@ public static class DependencyInjection
             .Validate(o => o.SonValidos(),
                 "Cors__Origenes debe tener al menos un origen (https://dominio, sin barra final), separados por coma.")
             .ValidateOnStart();
+
         services.AddOptions<MicrosoftOpciones>()
             .Bind(configuration.GetSection(MicrosoftOpciones.Seccion));
         services.AddOptions<StaffSeedOpciones>()

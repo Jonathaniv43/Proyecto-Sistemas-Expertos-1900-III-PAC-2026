@@ -17,7 +17,7 @@ public sealed class LoginEmpresaServicio(
     IReloj reloj,
     EmisorSesion emisor) : IServicioCasoDeUso
 {
-    public async Task<Resultado<SesionResponseDto>> EjecutarAsync(LoginEmpresaRequestDto request, CancellationToken cancellationToken)
+    public async Task<Resultado<SesionEmitidaDto>> EjecutarAsync(LoginEmpresaRequestDto request, CancellationToken cancellationToken)
     {
         if (!cifrador.TryDescifrar(request.IdEmpresa, out var empresaId))
             return Errores.CredencialesInvalidas;
@@ -35,10 +35,10 @@ public sealed class LoginEmpresaServicio(
 
         var ahora = await reloj.AhoraAsync(cancellationToken);
         var sesion = new SesionToken(acceso.Id, TipoSesion.Empresa, vinculo.Id, vinculo.EmpresaId, vinculo.Rol.Codigo, acceso.Email, acceso.PasswordHash is not null);
-        var (fila, respuesta) = emisor.Emitir(sesion, ahora);
+        var (fila, emitida) = emisor.Emitir(sesion, ahora);
 
         repo.AgregarRefresh(fila);
         await uow.GuardarCambiosAsync(cancellationToken);
-        return respuesta;
+        return emitida;
     }
 }

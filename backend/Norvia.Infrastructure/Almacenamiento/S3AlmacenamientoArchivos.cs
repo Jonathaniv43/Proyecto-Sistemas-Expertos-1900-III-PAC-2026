@@ -9,21 +9,32 @@ namespace Norvia.Infrastructure.Almacenamiento;
 public sealed class S3AlmacenamientoArchivos : IAlmacenamientoArchivos, IDisposable
 {
     private readonly AmazonS3Client _client;
+    private readonly AmazonS3Client? _clientPublico;
     private readonly AlmacenamientoOpciones _opciones;
 
     public S3AlmacenamientoArchivos(IOptions<AlmacenamientoOpciones> opciones)
     {
         _opciones = opciones.Value;
-        _client = new AmazonS3Client(
-            _opciones.AccessKeyId,
-            _opciones.SecretAccessKey,
-            new AmazonS3Config
-            {
-                ServiceURL = _opciones.Endpoint,
-                ForcePathStyle = true,
-                AuthenticationRegion = _opciones.Region,
-            });
+        _client = CrearCliente(_opciones.Endpoint);
+
+        // En Docker la API alcanza S3 por red interna (p. ej. http://minio:9000), pero el navegador
+        // descarga desde http://localhost:9000; firmar con el endpoint público mantiene válida SigV4.
+        if (!string.IsNullOrWhiteSpace(_opciones.EndpointPublico)
+            && !string.Equals(_opciones.EndpointPublico.TrimEnd('/'), _opciones.Endpoint.TrimEnd('/'), StringComparison.OrdinalIgnoreCase))
+        {
+            _clientPublico = CrearCliente(_opciones.EndpointPublico);
+        }
     }
+
+    private AmazonS3Client CrearCliente(string serviceUrl) => new(
+        _opciones.AccessKeyId,
+        _opciones.SecretAccessKey,
+        new AmazonS3Config
+        {
+            ServiceURL = serviceUrl,
+            ForcePathStyle = true,
+            AuthenticationRegion = _opciones.Region,
+        });
 
     public async Task<ObjetoSubido> SubirAsync(string clave, Stream contenido, string tipoContenido, CancellationToken ct = default)
     {
@@ -55,15 +66,17 @@ public sealed class S3AlmacenamientoArchivos : IAlmacenamientoArchivos, IDisposa
 
     public Task<string> GenerarUrlDescargaAsync(string clave, string nombreDescarga, string tipoContenido, CancellationToken ct = default)
     {
+        var endpointDescarga = _clientPublico is not null ? _opciones.EndpointPublico! : _opciones.Endpoint;
+        var clienteDescarga = _clientPublico ?? _client;
         // GetPreSignedURL es síncrono (solo criptografía, sin red); lo envolvemos en Task.FromResult.
         // Usamos HTTP cuando el endpoint es HTTP (MinIO/LocalStack local); HTTPS para Neon/S3 real.
-        var protocolo = _opciones.Endpoint.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+        var protocolo = endpointDescarga.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
             ? Protocol.HTTP
             : Protocol.HTTPS;
         var verEnNavegador = tipoContenido.StartsWith("image/", StringComparison.OrdinalIgnoreCase)
             || string.Equals(tipoContenido, "application/pdf", StringComparison.OrdinalIgnoreCase);
         var nombre = nombreDescarga.Replace("\"", string.Empty, StringComparison.Ordinal);
-        var url = _client.GetPreSignedURL(new GetPreSignedUrlRequest
+        var url = clienteDescarga.GetPreSignedURL(new GetPreSignedUrlRequest
         {
             BucketName = _opciones.Bucket,
             Key = clave,
@@ -95,5 +108,9 @@ public sealed class S3AlmacenamientoArchivos : IAlmacenamientoArchivos, IDisposa
         }
     }
 
-    public void Dispose() => _client.Dispose();
+    public void Dispose()
+    {
+        _clientPublico?.Dispose();
+        _client.Dispose();
+    }
 }

@@ -143,4 +143,25 @@ public sealed class AlmacenamientoTests(AlmacenamientoFixture fixture)
         Assert.DoesNotContain("filename", url, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("image%2Fjpeg", url, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public async Task Url_prefirmada_usa_endpoint_publico_cuando_esta_configurado()
+    {
+        var opciones = new AlmacenamientoOpciones
+        {
+            Endpoint = "http://minio:9000",
+            EndpointPublico = "http://localhost:9000",
+            AccessKeyId = "test",
+            SecretAccessKey = "test",
+            Region = "us-east-1",
+            Bucket = AlmacenamientoFixture.Bucket,
+            MinutosUrlDescarga = 5,
+        };
+        using var servicio = new S3AlmacenamientoArchivos(Options.Create(opciones));
+
+        var url = await servicio.GenerarUrlDescargaAsync("pruebas/publico.pdf", "publico.pdf", "application/pdf");
+
+        Assert.StartsWith("http://localhost:9000/", url, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("minio:9000", url, StringComparison.OrdinalIgnoreCase);
+    }
 }
