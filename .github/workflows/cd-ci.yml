@@ -7,6 +7,7 @@ on:
     branches: [main, staging]
 
 jobs:
+  # paths-filter: solo back, solo front o ambos → CI y deploy de cada lado, independientes.
   cambios:
     runs-on: ubuntu-latest
     outputs:
@@ -98,11 +99,10 @@ jobs:
         run: docker build -f backend/Dockerfile -t norvia-api:ci backend
 
   deploy-backend:
-    needs: [cambios, backend, docker_image]
+    needs: [backend, docker_image]
     if: |
       github.event_name == 'push' &&
-      (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') &&
-      needs.cambios.outputs.backend == 'true'
+      (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main')
     environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
     runs-on: ubuntu-latest
     defaults:
@@ -135,11 +135,10 @@ jobs:
         run: curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"
 
   deploy-frontend:
-    needs: [cambios, frontend]
+    needs: [frontend]
     if: |
       github.event_name == 'push' &&
-      (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') &&
-      needs.cambios.outputs.frontend == 'true'
+      (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main')
     environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
     runs-on: ubuntu-latest
     steps:
@@ -151,17 +150,21 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Fallar si algún job ejecutado terminó en error
+      - name: Fallar si falló CI o deploy del lado que tocó este push/PR
         env:
           BACKEND: ${{ needs.backend.result }}
           FRONTEND: ${{ needs.frontend.result }}
           DOCKER: ${{ needs.docker_image.result }}
           DEPLOY_API: ${{ needs.deploy-backend.result }}
           DEPLOY_WEB: ${{ needs.deploy-frontend.result }}
+          HAY_BACK: ${{ needs.cambios.outputs.backend }}
+          HAY_FRONT: ${{ needs.cambios.outputs.frontend }}
         run: |
-          for r in "$BACKEND" "$FRONTEND" "$DOCKER" "$DEPLOY_API" "$DEPLOY_WEB"; do
-            if [ "$r" = "failure" ]; then
-              echo "Un job obligatorio falló."
-              exit 1
-            fi
-          done
+          fallo() { echo "$1"; exit 1; }
+          # CI (PR o push)
+          [ "$HAY_BACK" = "true" ] && [ "$BACKEND" = "failure" ] && fallo "backend (CI) falló."
+          [ "$HAY_BACK" = "true" ] && [ "$DOCKER" = "failure" ] && fallo "docker_image falló."
+          [ "$HAY_FRONT" = "true" ] && [ "$FRONTEND" = "failure" ] && fallo "frontend (CI) falló."
+          # Deploy (solo push; si el job corrió y falló)
+          [ "$HAY_BACK" = "true" ] && [ "$DEPLOY_API" = "failure" ] && fallo "deploy-backend falló."
+          [ "$HAY_FRONT" = "true" ] && [ "$DEPLOY_WEB" = "failure" ] && fallo "deploy-frontend falló."
