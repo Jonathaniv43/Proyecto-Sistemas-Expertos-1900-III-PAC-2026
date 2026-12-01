@@ -150,7 +150,7 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Fallar si falló CI o deploy del lado que tocó este push/PR
+      - name: Gate CI + deploy del lado que cambió (deploy skipped = bypass OK)
         env:
           BACKEND: ${{ needs.backend.result }}
           FRONTEND: ${{ needs.frontend.result }}
@@ -160,11 +160,13 @@ jobs:
           HAY_BACK: ${{ needs.cambios.outputs.backend }}
           HAY_FRONT: ${{ needs.cambios.outputs.frontend }}
         run: |
-          fallo() { echo "$1"; exit 1; }
-          # CI (PR o push)
+          fallo() { echo "::error::$1"; exit 1; }
+          echo "Cambios: backend=$HAY_BACK frontend=$HAY_FRONT"
+          echo "CI: backend=$BACKEND docker=$DOCKER frontend=$FRONTEND"
+          echo "Deploy: api=$DEPLOY_API web=$DEPLOY_WEB (success o skipped cuenta como OK)"
           [ "$HAY_BACK" = "true" ] && [ "$BACKEND" = "failure" ] && fallo "backend (CI) falló."
           [ "$HAY_BACK" = "true" ] && [ "$DOCKER" = "failure" ] && fallo "docker_image falló."
           [ "$HAY_FRONT" = "true" ] && [ "$FRONTEND" = "failure" ] && fallo "frontend (CI) falló."
-          # Deploy (solo push; si el job corrió y falló)
           [ "$HAY_BACK" = "true" ] && [ "$DEPLOY_API" = "failure" ] && fallo "deploy-backend falló."
           [ "$HAY_FRONT" = "true" ] && [ "$DEPLOY_WEB" = "failure" ] && fallo "deploy-frontend falló."
+          echo "comprobacion OK"
