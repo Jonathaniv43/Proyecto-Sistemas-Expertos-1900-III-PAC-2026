@@ -9,6 +9,15 @@ export const capturaPath = () => path.join(e2eRoot, 'correos.jsonl')
 export const PASSWORD_E2E = 'Admin#Pruebas2026'
 export const PASSWORD_ROL = 'Temporal#2026'
 
+/** Igual que `Cookies__RefreshName` en Norvia.E2E / la API. */
+export const NOMBRE_COOKIE_REFRESH = 'norvia_refresh'
+
+export type SesionLoginE2E = {
+  accessToken: string
+  expiresIn: number
+  refresh: { name: string; value: string }
+}
+
 export type EscenarioE2E = {
   idEmpresa: string
   razonSocial: string
@@ -65,10 +74,35 @@ export async function verificarCuenta(email: string, password: string) {
   })
 }
 
-export async function loginEmpresa(email: string, password: string, idEmpresa: string) {
-  return apiJson<{ accessToken: string; refreshToken: string; expiresIn: number }>(
-    'POST',
-    '/auth/login/empresa',
-    { email, password, idEmpresa },
-  )
+function extraerCookieRefresh(headers: Headers): { name: string; value: string } {
+  const lineas =
+    typeof headers.getSetCookie === 'function'
+      ? headers.getSetCookie()
+      : (headers.get('set-cookie') ? [headers.get('set-cookie')!] : [])
+  for (const raw of lineas) {
+    const par = raw.split(';')[0]
+    const eq = par.indexOf('=')
+    if (eq < 0) continue
+    const name = par.slice(0, eq).trim()
+    const value = par.slice(eq + 1).trim()
+    if (name === NOMBRE_COOKIE_REFRESH) return { name, value }
+  }
+  throw new Error('Login sin Set-Cookie de refresh (revisá Cookies en Norvia.E2E).')
+}
+
+/** Login empresa: JSON como `SesionResponseDto` + refresh en `Set-Cookie` (no va en el cuerpo). */
+export async function loginEmpresa(
+  email: string,
+  password: string,
+  idEmpresa: string,
+): Promise<SesionLoginE2E> {
+  const res = await fetch(`${apiUrl()}/auth/login/empresa`, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password, idEmpresa }),
+  })
+  const texto = await res.text()
+  if (!res.ok) throw new Error(`POST /auth/login/empresa → ${res.status}: ${texto}`)
+  const cuerpo = (texto ? JSON.parse(texto) : {}) as { accessToken: string; expiresIn: number }
+  return { ...cuerpo, refresh: extraerCookieRefresh(res.headers) }
 }

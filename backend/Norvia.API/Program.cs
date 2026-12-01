@@ -62,7 +62,8 @@ app.MapGet("/health", async (NorviaDbContext db, CancellationToken ct) =>
         : Results.Problem(title: "Base de datos no disponible", statusCode: StatusCodes.Status503ServiceUnavailable))
     .AllowAnonymous();
 
-await app.Services.InicializarBaseDatosAsync();
+if (!app.Configuration.GetValue<bool>("BaseDatos:OmitirInicializacionAlIniciar"))
+    await app.Services.InicializarBaseDatosAsync();
 app.Run();
 
 /// <summary>Visible para las pruebas de integración (WebApplicationFactory, HU-098).</summary>

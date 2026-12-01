@@ -26,13 +26,13 @@ pnpm exec playwright test   # E2E (requiere API + Postgres; ver e2e/README.md)
 | F3 | Crear riesgo | `nuevoRiesgoEsquema` | `e2e/riesgo-crear.spec.ts` |
 | F4 | Encuesta crear + responder | `nuevaEncuesta`, `respuesta` | `e2e/encuesta-crear-responder.spec.ts` |
 
-Vitest no usa contenedores. Playwright levanta Postgres + API + `vite preview` en CI y solo entonces se disparan los hooks de Render/Vercel.
+Vitest no usa contenedores. Los hooks de Render/Vercel se disparan tras `backend`/`frontend`/`docker_image` en push (sin Playwright en el pipeline).
 
 ### GitHub Actions y protección de ramas
 
-En **cada** push/PR a `main` o `staging`: `backend`, `frontend` y `docker_image`. **`e2e` solo en `staging`**. **`deploy`:** push a `staging` o `main` (sin esperar Playwright; en `main` no corre E2E).
+En **cada** push/PR a `main` o `staging` (según paths): `backend`, `frontend` y `docker_image`. **`deploy`** en push a `staging` o `main`. **Playwright no forma parte de CI/CD** (evita bloquear merges); opcional: Actions → **Pila E2E (Playwright)** → Run workflow.
 
-**Branch protection (configuración en GitHub, no en el repo):** en `staging` → marcar `backend`, `frontend`, `docker_image`, `e2e` (check anidado `stack` si aplica). En `main` → `backend`, `frontend`, `docker_image` (no exigir `e2e`). El secret `VERCEL_DEPLOY_HOOK` ya vive en los environments; `vercel.json` tiene `git.deploymentEnabled: false` para que solo el hook despliegue. E2E a demanda: Actions → **Pila E2E (Playwright)** → Run workflow.
+**Branch protection (configuración en GitHub):** exigir `backend`, `frontend`, `docker_image` (y deploy si aplica); **quitar `e2e`/`stack`** si aún figuraba en `staging`. El secret `VERCEL_DEPLOY_HOOK` ya vive en los environments; `vercel.json` tiene `git.deploymentEnabled: false` para que solo el hook despliegue.
 
 ### API local
 

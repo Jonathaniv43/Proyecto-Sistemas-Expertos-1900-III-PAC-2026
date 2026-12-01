@@ -9,6 +9,7 @@ import {
   loginEmpresa,
   verificarCuenta,
   type EscenarioE2E,
+  type SesionLoginE2E,
 } from './helpers/api'
 import { authDir } from './helpers/paths'
 
@@ -29,22 +30,31 @@ async function crearVinculoYActivar(
 
 async function inyectarSesion(
   baseURL: string,
-  refreshToken: string,
+  login: SesionLoginE2E,
   empresa: { razonSocial: string; rtn: string },
   archivo: string,
 ) {
+  const origen = new URL(baseURL)
   const browser = await chromium.launch()
-  const page = await browser.newPage()
-  await page.goto(baseURL)
-  await page.evaluate(
-    ({ refresh, empresa: emp }) => {
-      localStorage.setItem('norvia.refreshToken', refresh)
-      localStorage.setItem('norvia.empresa', JSON.stringify(emp))
-      localStorage.setItem('norvia.sesionId', crypto.randomUUID())
+  const context = await browser.newContext()
+  await context.addCookies([
+    {
+      name: login.refresh.name,
+      value: login.refresh.value,
+      domain: origen.hostname,
+      path: '/',
+      httpOnly: true,
+      secure: origen.protocol === 'https:',
+      sameSite: 'Lax',
     },
-    { refresh: refreshToken, empresa },
-  )
-  await page.context().storageState({ path: archivo })
+  ])
+  const page = await context.newPage()
+  await page.goto(baseURL)
+  await page.evaluate((emp) => {
+    localStorage.setItem('norvia.empresa', JSON.stringify(emp))
+    localStorage.setItem('norvia.sesionId', crypto.randomUUID())
+  }, empresa)
+  await context.storageState({ path: archivo })
   await browser.close()
 }
 
@@ -132,7 +142,7 @@ export default async function globalSetup(config: FullConfig) {
   fs.writeFileSync(path.join(authDir, 'escenario.json'), JSON.stringify(escenario, null, 2))
 
   const encSesion = await loginEmpresa(encuestadoEmail, PASSWORD_ROL, registro.idEmpresa)
-  await inyectarSesion(baseURL, adminSesion.refreshToken, empresa, path.join(authDir, 'admin.json'))
-  await inyectarSesion(baseURL, sstSesion.refreshToken, empresa, path.join(authDir, 'responsable.json'))
-  await inyectarSesion(baseURL, encSesion.refreshToken, empresa, path.join(authDir, 'encuestado.json'))
+  await inyectarSesion(baseURL, adminSesion, empresa, path.join(authDir, 'admin.json'))
+  await inyectarSesion(baseURL, sstSesion, empresa, path.join(authDir, 'responsable.json'))
+  await inyectarSesion(baseURL, encSesion, empresa, path.join(authDir, 'encuestado.json'))
 }

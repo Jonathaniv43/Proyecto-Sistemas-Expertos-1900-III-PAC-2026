@@ -16,13 +16,11 @@ const tokenEmpresa = (vinculoId: string, rol = 'admin_empresa') =>
 describe('sesion (F2)', () => {
   it('iniciar: JWT empresa → rol, vínculo y razón social en memoria', () => {
     const access = tokenEmpresa('vinculo-1')
-    sesion.iniciar(
-      { accessToken: access, refreshToken: 'refresh-a', expiresIn: 900 },
-      empresa,
-    )
+    sesion.iniciar({ accessToken: access, expiresIn: 900 }, empresa)
 
     expect(sesion.obtenerAccessToken()).toBe(access)
-    expect(sesion.obtenerRefreshToken()).toBe('refresh-a')
+    expect(sesion.haySesionPersistida()).toBe(true)
+    expect(localStorage.getItem('norvia.refreshToken')).toBeNull()
     expect(sesion.obtenerUsuario()).toEqual({
       tipo: 'empresa',
       rol: 'admin_empresa',
@@ -33,11 +31,8 @@ describe('sesion (F2)', () => {
     })
   })
 
-  it('renovar: refresh de otro vínculo → false y motivo reemplazada', () => {
-    sesion.iniciar(
-      { accessToken: tokenEmpresa('vinculo-1'), refreshToken: 'refresh-a', expiresIn: 900 },
-      empresa,
-    )
+  it('renovar: access de otro vínculo → false y motivo reemplazada', () => {
+    sesion.iniciar({ accessToken: tokenEmpresa('vinculo-1'), expiresIn: 900 }, empresa)
 
     let motivoFin: string | undefined
     const off = sesion.alTerminar((m) => {
@@ -46,7 +41,6 @@ describe('sesion (F2)', () => {
 
     const ok = sesion.renovar({
       accessToken: tokenEmpresa('vinculo-otro'),
-      refreshToken: 'refresh-b',
       expiresIn: 900,
     })
 
@@ -54,22 +48,18 @@ describe('sesion (F2)', () => {
     expect(motivoFin).toBe('reemplazada')
     expect(sesion.obtenerAccessToken()).toBeNull()
     expect(sesion.obtenerUsuario()).toBeNull()
-    // El refresh nuevo se conserva para la otra pestaña.
-    expect(sesion.obtenerRefreshToken()).toBe('refresh-b')
+    // conservarAlmacenamiento: la marca de sesión de la otra pestaña sigue en localStorage.
+    expect(sesion.haySesionPersistida()).toBe(true)
     off()
   })
 
-  it('terminar: limpia access y refresh en localStorage', () => {
-    sesion.iniciar(
-      { accessToken: tokenEmpresa('vinculo-1'), refreshToken: 'refresh-a', expiresIn: 900 },
-      empresa,
-    )
+  it('terminar: limpia access y marca de sesión en localStorage', () => {
+    sesion.iniciar({ accessToken: tokenEmpresa('vinculo-1'), expiresIn: 900 }, empresa)
     sesion.terminar('cerrada')
 
     expect(sesion.obtenerAccessToken()).toBeNull()
-    expect(sesion.obtenerRefreshToken()).toBeNull()
-    expect(sesion.hayRefresh()).toBe(false)
-    expect(localStorage.getItem('norvia.refreshToken')).toBeNull()
+    expect(sesion.haySesionPersistida()).toBe(false)
+    expect(localStorage.getItem('norvia.sesionId')).toBeNull()
     expect(localStorage.getItem('norvia.empresa')).toBeNull()
   })
 })
