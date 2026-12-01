@@ -20,7 +20,7 @@ public sealed class LoginEmpresaMicrosoftServicio(
     IReloj reloj,
     EmisorSesion emisor) : IServicioCasoDeUso
 {
-    public async Task<Resultado<SesionResponseDto>> EjecutarAsync(
+    public async Task<Resultado<SesionEmitidaDto>> EjecutarAsync(
         LoginEmpresaMicrosoftRequestDto request, CancellationToken cancellationToken)
     {
         var ahora = await reloj.AhoraAsync(cancellationToken);
@@ -41,10 +41,10 @@ public sealed class LoginEmpresaMicrosoftServicio(
             return Errores.CredencialesInvalidas;
 
         var sesion = new SesionToken(acceso.Id, TipoSesion.Empresa, vinculo.Id, vinculo.EmpresaId, vinculo.Rol.Codigo, acceso.Email, acceso.PasswordHash is not null);
-        var (fila, respuesta) = emisor.Emitir(sesion, ahora);
+        var (fila, emitida) = emisor.Emitir(sesion, ahora);
 
         repo.AgregarRefresh(fila);
         await uow.GuardarCambiosAsync(cancellationToken);
-        return respuesta;
+        return emitida;
     }
 }

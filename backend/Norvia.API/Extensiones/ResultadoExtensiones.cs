@@ -1,5 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Norvia.Application.Common.Resultados;
+using Norvia.Application.Features.Auth.DTOs;
+using Norvia.Infrastructure.Opciones;
 
 namespace Norvia.API.Extensiones;
 
@@ -8,6 +11,29 @@ public static class ResultadoExtensiones
 {
     public static IActionResult AHttp<T>(this Resultado<T> resultado, ControllerBase controller) =>
         resultado.EsExito ? controller.Ok(resultado.Valor) : Problema(resultado.Error!, controller);
+
+    /// <summary>
+    /// Login/refresh: pone la cookie HttpOnly del refresh y responde solo <see cref="SesionResponseDto"/>.
+    /// Con <paramref name="borrarCookieSiFalla"/> (refresh): si falla, quita la cookie.
+    /// </summary>
+    public static IActionResult AHttpSesion(
+        this Resultado<SesionEmitidaDto> resultado,
+        ControllerBase controller,
+        IOptions<CookiesOpciones> cookies,
+        IOptions<JwtOpciones> jwt,
+        bool borrarCookieSiFalla = false)
+    {
+        var opciones = cookies.Value;
+        if (!resultado.EsExito)
+        {
+            if (borrarCookieSiFalla)
+                controller.Response.BorrarRefresh(opciones);
+            return Problema(resultado.Error!, controller);
+        }
+
+        controller.Response.EstablecerRefresh(resultado.Valor.RefreshPlano, opciones, jwt.Value);
+        return controller.Ok(resultado.Valor.Cuerpo);
+    }
 
     /// <summary>Como <see cref="AHttp{T}"/>, pero responde 201 Created cuando el caso de uso crea un recurso.</summary>
     public static IActionResult AHttpCreado<T>(this Resultado<T> resultado, ControllerBase controller) =>

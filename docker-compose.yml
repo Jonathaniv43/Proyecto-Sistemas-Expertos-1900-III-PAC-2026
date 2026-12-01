@@ -1,7 +1,7 @@
-# Orquestación completa de Norvia en local con un solo comando:
-#   docker compose up --build
+# Orquestación completa de Norvia en local:
+#   1. Copiá .env.docker.example → .env en esta carpeta (secretos solo ahí, ignorado por Git).
+#   2. docker compose up --build
 #
-# No requiere crear .env ni servicios externos (todo corre offline con PostgreSQL + MinIO).
 # El compose auxiliar infra/docker-compose.yml se conserva aparte (puerto 5433) para desarrollo desde IDE.
 
 services:
@@ -10,7 +10,7 @@ services:
     container_name: norvia-db
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-admin}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-SuperSecretPassword123!}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB:-NorviaDB}
     ports:
       - "${DB_PORT:-5434}:5432"
@@ -28,11 +28,11 @@ services:
     container_name: norvia-minio
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-norviaadmin}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-NorviaMinio123!}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
       MINIO_API_CORS_ALLOW_ORIGIN: "*"
       MC_CONFIG_DIR: /tmp/.mc
-      MC_HOST_local: "http://${MINIO_ROOT_USER:-norviaadmin}:${MINIO_ROOT_PASSWORD:-NorviaMinio123!}@127.0.0.1:9000"
+      MC_HOST_local: "http://${MINIO_ROOT_USER}:${MINIO_ROOT_PASSWORD}@127.0.0.1:9000"
     ports:
       - "${MINIO_PORT:-9000}:9000"
       - "${MINIO_CONSOLE_PORT:-9001}:9001"
@@ -54,7 +54,7 @@ services:
     restart: "no"
     environment:
       MC_CONFIG_DIR: /tmp/.mc
-      MC_HOST_local: "http://${MINIO_ROOT_USER:-norviaadmin}:${MINIO_ROOT_PASSWORD:-NorviaMinio123!}@minio:9000"
+      MC_HOST_local: "http://${MINIO_ROOT_USER}:${MINIO_ROOT_PASSWORD}@minio:9000"
       MINIO_BUCKET: ${MINIO_BUCKET:-norvia}
     entrypoint:
       - /bin/sh
@@ -74,26 +74,33 @@ services:
       minio-init:
         condition: service_completed_successfully
     environment:
-      ConnectionStrings__PostgresConnection: "Host=db;Port=5432;Database=${POSTGRES_DB:-NorviaDB};Username=${POSTGRES_USER:-admin};Password=${POSTGRES_PASSWORD:-SuperSecretPassword123!}"
+      ConnectionStrings__PostgresConnection: "Host=db;Port=5432;Database=${POSTGRES_DB:-NorviaDB};Username=${POSTGRES_USER:-admin};Password=${POSTGRES_PASSWORD}"
       BaseDatos__MigrarAlIniciar: "true"
-      Jwt__Key: ${JWT_KEY:-norvia-docker-local-jwt-key-minimo-32-caracteres}
+      Jwt__Key: ${JWT_KEY}
       Jwt__Issuer: ${JWT_ISSUER:-norvia}
       Jwt__Audience: ${JWT_AUDIENCE:-norvia}
       Jwt__AccessMinutos: ${JWT_ACCESS_MINUTOS:-15}
       Jwt__RefreshDias: ${JWT_REFRESH_DIAS:-7}
-      EmpresaId__Key: ${EMPRESA_ID_KEY:-norvia-docker-local-cifrado-empresa-id}
+      Cookies__RefreshName: ${COOKIES_REFRESH_NAME:-norvia_refresh}
+      Cookies__AccessName: ${COOKIES_ACCESS_NAME:-norvia_access}
+      Cookies__Domain: ${COOKIES_DOMAIN:-localhost}
+      Cookies__Path: ${COOKIES_PATH:-/}
+      Cookies__SameSite: ${COOKIES_SAMESITE:-lax}
+      Cookies__Secure: ${COOKIES_SECURE:-false}
+      Cookies__HttpOnly: ${COOKIES_HTTPONLY:-true}
+      EmpresaId__Key: ${EMPRESA_ID_KEY}
       Cors__Origenes: ${CORS_ORIGENES:-http://localhost:5173}
-      StaffSeed__Email: ${STAFF_SEED_EMAIL:-admin@norvia.local}
-      StaffSeed__Password: ${STAFF_SEED_PASSWORD:-NorviaAdmin123!}
-      Correo__ApiKeyResend: ${CORREO_API_KEY_RESEND:-re_local_placeholder}
+      StaffSeed__Email: ${STAFF_SEED_EMAIL}
+      StaffSeed__Password: ${STAFF_SEED_PASSWORD}
+      Correo__ApiKeyResend: ${CORREO_API_KEY_RESEND:-}
       Correo__Remitente: ${CORREO_REMITENTE:-noreply@norvia.local}
       Correo__RemitenteNombre: ${CORREO_REMITENTE_NOMBRE:-Norvia}
       Correo__UrlBaseFrontend: ${CORREO_URL_BASE_FRONTEND:-http://localhost:5173}
       Notificaciones__Habilitado: ${NOTIFICACIONES_HABILITADO:-true}
       Almacenamiento__Endpoint: ${ALMACENAMIENTO_ENDPOINT:-http://minio:9000}
       Almacenamiento__EndpointPublico: ${ALMACENAMIENTO_ENDPOINT_PUBLICO:-http://localhost:9000}
-      Almacenamiento__AccessKeyId: ${MINIO_ROOT_USER:-norviaadmin}
-      Almacenamiento__SecretAccessKey: ${MINIO_ROOT_PASSWORD:-NorviaMinio123!}
+      Almacenamiento__AccessKeyId: ${MINIO_ROOT_USER}
+      Almacenamiento__SecretAccessKey: ${MINIO_ROOT_PASSWORD}
       Almacenamiento__Region: ${ALMACENAMIENTO_REGION:-us-east-1}
       Almacenamiento__Bucket: ${MINIO_BUCKET:-norvia}
       Almacenamiento__MinutosUrlDescarga: ${ALMACENAMIENTO_MINUTOS_URL_DESCARGA:-5}
