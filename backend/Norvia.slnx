@@ -4,4 +4,5 @@
   <Project Path="Norvia.Domain/Norvia.Domain.csproj" />
   <Project Path="Norvia.Infrastructure/Norvia.Infrastructure.csproj" />
   <Project Path="Norvia.Tests/Norvia.Tests.csproj" />
+  <Project Path="Norvia.E2E/Norvia.E2E.csproj" />
 </Solution>
