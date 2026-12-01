@@ -62,14 +62,20 @@ jobs:
         working-directory: backend
         run: dotnet build Norvia.E2E/Norvia.E2E.csproj -c Release
 
+      - name: Sembrar catálogos E2E (bloquea antes de Kestrel en el host largo)
+        working-directory: backend
+        run: dotnet run --project Norvia.E2E -c Release --no-build -- --prepare
+
       - name: Arrancar API E2E (Norvia.E2E)
         working-directory: backend
+        env:
+          DOTNET_ENVIRONMENT: Development
         run: |
           nohup dotnet run --project Norvia.E2E -c Release --no-build > "${{ github.workspace }}/api-e2e.log" 2>&1 &
           echo $! > "${{ github.workspace }}/api-e2e.pid"
-          for i in $(seq 1 60); do
-            if curl -fsS "http://127.0.0.1:5167/api/empresas/rubros-registro" >/dev/null; then
-              echo "API E2E lista"
+          for i in $(seq 1 120); do
+            if curl -fsS "http://127.0.0.1:5167/health" >/dev/null; then
+              echo "API E2E lista (intento $i)"
               exit 0
             fi
             sleep 2
