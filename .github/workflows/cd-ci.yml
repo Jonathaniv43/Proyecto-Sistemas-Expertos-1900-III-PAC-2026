@@ -170,3 +170,4 @@ jobs:
           [ "$HAY_BACK" = "true" ] && [ "$DEPLOY_API" = "failure" ] && fallo "deploy-backend falló."
           [ "$HAY_FRONT" = "true" ] && [ "$DEPLOY_WEB" = "failure" ] && fallo "deploy-frontend falló."
           echo "comprobacion OK"
+          exit 0
