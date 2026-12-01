@@ -11,13 +11,25 @@ public static class E2eHost
   /// <summary>Tras <see cref="PrepareFlag"/>, no vuelve a ejecutar <c>InicializarBaseDatosAsync</c> antes de Kestrel.</summary>
   public const string SinSemillaFlag = "--sin-semilla";
 
+  /// <summary>Tras sembrar en el mismo proceso, deja la API escuchando (CI: <c>--prepare --serve</c>).</summary>
+  public const string ServeFlag = "--serve";
+
   public static async Task<int> Main(string[] args)
     {
-        if (args.Any(a => string.Equals(a, PrepareFlag, StringComparison.OrdinalIgnoreCase)))
-        {
+        var prepare = args.Any(a => string.Equals(a, PrepareFlag, StringComparison.OrdinalIgnoreCase));
+        var serve = args.Any(a => string.Equals(a, ServeFlag, StringComparison.OrdinalIgnoreCase));
+
+        if (prepare)
             await PrepareAsync();
+
+        if (serve)
+        {
+            await RunAsync(omitirInicializacionDb: true);
             return 0;
         }
+
+        if (prepare)
+            return 0;
 
         var omitirSeed = args.Any(a => string.Equals(a, SinSemillaFlag, StringComparison.OrdinalIgnoreCase))
             || E2eStackSettings.OmitirInicializacionAlIniciar;

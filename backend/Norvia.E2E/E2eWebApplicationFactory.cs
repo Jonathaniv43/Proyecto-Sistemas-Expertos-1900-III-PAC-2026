@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Norvia.Application.Common.Almacenamiento;
 using Norvia.Application.Common.Correo;
@@ -17,8 +18,14 @@ internal sealed class E2eWebApplicationFactory : WebApplicationFactory<global::P
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
-        foreach (var (clave, valor) in E2eStackSettings.ConfiguracionParaHost(_omitirInicializacionDb))
+        var configuracion = E2eStackSettings.ConfiguracionParaHost(_omitirInicializacionDb);
+        foreach (var (clave, valor) in configuracion)
             builder.UseSetting(clave, valor);
+
+        // UseSetting a veces no llega a WebApplication.CreateBuilder; esto sí.
+        builder.ConfigureAppConfiguration((_, config) =>
+            config.AddInMemoryCollection(
+                configuracion.ToDictionary(static kv => kv.Key, static kv => kv.Value)));
 
         builder.UseKestrel();
         builder.UseUrls(E2eStackSettings.ApiBaseUrl);

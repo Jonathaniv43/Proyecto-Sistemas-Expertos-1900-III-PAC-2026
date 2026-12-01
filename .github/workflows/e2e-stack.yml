@@ -62,34 +62,35 @@ jobs:
         working-directory: backend
         run: dotnet build Norvia.E2E/Norvia.E2E.csproj -c Release
 
-      - name: Sembrar catálogos E2E (bloquea antes de Kestrel en el host largo)
+      - name: Sembrar catálogos E2E (bloqueante; sin health check)
         working-directory: backend
         timeout-minutes: 15
+        env:
+          DOTNET_ENVIRONMENT: Development
         run: dotnet run --project Norvia.E2E -c Release --no-build -- --prepare
 
-      - name: Arrancar API E2E (Norvia.E2E)
+      - name: Arrancar API E2E (solo host; seed ya en BD)
         working-directory: backend
         env:
           DOTNET_ENVIRONMENT: Development
-          NORVIA_E2E_SEMBRADO: "1"
         run: |
           nohup dotnet run --project Norvia.E2E -c Release --no-build -- --sin-semilla > "${{ github.workspace }}/api-e2e.log" 2>&1 &
           echo $! > "${{ github.workspace }}/api-e2e.pid"
-          sleep 3
-          for i in $(seq 1 120); do
+          sleep 2
+          for i in $(seq 1 90); do
+            if curl -fsS "http://127.0.0.1:5167/health" >/dev/null; then
+              echo "API E2E lista (intento $i)"
+              exit 0
+            fi
             if ! kill -0 "$(cat "${{ github.workspace }}/api-e2e.pid")" 2>/dev/null; then
               echo "El proceso Norvia.E2E terminó antes de exponer /health"
               cat "${{ github.workspace }}/api-e2e.log" || true
               exit 1
             fi
-            if curl -fsS "http://127.0.0.1:5167/health" >/dev/null; then
-              echo "API E2E lista (intento $i)"
-              exit 0
-            fi
             sleep 2
           done
           echo "La API E2E no respondió a tiempo"
-          cat "${{ github.workspace }}/api-e2e.log" || true
+          tail -n 80 "${{ github.workspace }}/api-e2e.log" || true
           exit 1
 
       - name: Instalar pnpm
@@ -153,5 +154,5 @@ jobs:
       - name: Logs de API si falló
         if: failure()
         run: |
-          cat "${{ github.workspace }}/api-e2e.log" || true
-          cat "${{ github.workspace }}/preview-e2e.log" || true
+          test -f "${{ github.workspace }}/api-e2e.log" && tail -n 120 "${{ github.workspace }}/api-e2e.log" || echo "(sin api-e2e.log)"
+          test -f "${{ github.workspace }}/preview-e2e.log" && tail -n 80 "${{ github.workspace }}/preview-e2e.log" || echo "(sin preview-e2e.log)"
